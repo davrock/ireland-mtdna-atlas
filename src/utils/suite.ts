@@ -19,6 +19,7 @@ import {
 const ATLASES: { id: AtlasId; slug: string; short: string }[] = [
   { id: 'mtdna-world', slug: 'mtdna-world-atlas', short: 'World mtDNA' },
   { id: 'mtdna-ireland', slug: 'ireland-mtdna-atlas', short: 'Ireland mtDNA' },
+  { id: 'mtdna-u5', slug: 'u5-mtdna-atlas', short: 'U5 & U5b1d1a5' },
 ];
 
 export function esc(s: string): string {

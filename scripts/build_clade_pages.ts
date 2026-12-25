@@ -91,7 +91,7 @@ function renderCladePage(c: LookupClade, data: IrelandMtAtlasData): string {
 </head>
 <body>
 <nav class="top">
-  <div><a href="../../">← Ireland mtDNA Atlas</a><a href="../">A–Z Directory</a><a href="https://davrock.github.io/mtdna-world-atlas/">World mtDNA</a><a href="https://davrock.github.io/ireland-ydna-atlas/">Ireland Y-DNA</a></div>
+  <div><a href="../../">← Ireland mtDNA Atlas</a><a href="../">A–Z Directory</a><a href="https://davrock.github.io/mtdna-world-atlas/">World mtDNA</a><a href="https://davrock.github.io/u5-mtdna-atlas/">U5 &amp; U5b1d1a5</a><a href="https://davrock.github.io/ireland-ydna-atlas/">Ireland Y-DNA</a></div>
   <button type="button" class="btn-theme" id="theme-btn">◐ Dusk</button>
 </nav>
 <main class="wrap">
@@ -148,7 +148,7 @@ function renderDirectory(data: IrelandMtAtlasData): string {
 </head>
 <body>
 <nav class="top">
-  <div><a href="../">← Ireland mtDNA Atlas</a><a href="https://davrock.github.io/mtdna-world-atlas/">World mtDNA</a><a href="https://davrock.github.io/ireland-ydna-atlas/">Ireland Y-DNA</a></div>
+  <div><a href="../">← Ireland mtDNA Atlas</a><a href="https://davrock.github.io/mtdna-world-atlas/">World mtDNA</a><a href="https://davrock.github.io/u5-mtdna-atlas/">U5 &amp; U5b1d1a5</a><a href="https://davrock.github.io/ireland-ydna-atlas/">Ireland Y-DNA</a></div>
   <button type="button" class="btn-theme" id="theme-btn">◐ Dusk</button>
 </nav>
 <main class="wrap">
