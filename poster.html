@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ireland mtDNA Atlas — 1-Page Printable Summary</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f172a'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2310b981' stroke-width='3'/%3E%3Ccircle cx='16' cy='7' r='2.8' fill='%23a78bfa'/%3E%3C/svg%3E" />
+    <style>
+      @page { size: landscape; margin: 10mm; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+      }
+      .poster {
+        width: 1580px;
+        min-height: 980px;
+        margin: 0 auto;
+        padding: 26px 32px;
+        background: #ffffff;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .p-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-bottom: 3px solid #0f766e;
+        padding-bottom: 12px;
+      }
+      .p-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #0f766e; margin: 0 0 4px; }
+      h1 { margin: 0; font-family: Georgia, serif; font-size: 32px; letter-spacing: -0.02em; }
+      .p-sub { margin: 4px 0 0; font-size: 13px; color: #475569; }
+      .p-kpis { display: flex; gap: 14px; }
+      .pk { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 14px; text-align: right; min-width: 130px; }
+      .pk span { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; }
+      .pk strong { display: block; font-size: 20px; color: #0f172a; font-variant-numeric: tabular-nums; }
+      .grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; flex: 1; }
+      .panel { border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+      .panel-head { display: flex; justify-content: space-between; align-items: baseline; }
+      .panel h2 { margin: 0; font-size: 15px; font-weight: 800; }
+      .badge { font-size: 11px; font-weight: 700; background: #ecfdf5; color: #0f766e; border: 1px solid #a7f3d0; border-radius: 999px; padding: 2px 9px; }
+      .lg { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: #334155; }
+      .lg-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+      .bar-row { display: grid; grid-template-columns: 118px 1fr 64px; gap: 8px; align-items: center; font-size: 12px; margin: 4px 0; }
+      .bar-lbl { font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .bar-track { background: #f1f5f9; height: 14px; border-radius: 4px; overflow: hidden; }
+      .bar-fill { height: 100%; border-radius: 4px; }
+      .bar-val { text-align: right; font-variant-numeric: tabular-nums; color: #334155; font-weight: 700; }
+      .p-foot { display: flex; justify-content: space-between; font-size: 11px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 8px; }
+      .map-box, .ltt-box { width: 100%; height: 315px; }
+      .note { margin: 0; font-size: 11px; color: #64748b; }
+      @media print {
+        body { background: #fff; }
+        .poster { width: 100%; padding: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="poster">
+      <header class="p-head">
+        <div>
+          <p class="p-kicker">mtDNA Atlas Suite · Tier 2 Regional Summary</p>
+          <h1>Ireland mtDNA Landscape &amp; Subclade Router</h1>
+          <p class="p-sub" id="p-sub">Loading aggregate snapshot…</p>
+        </div>
+        <div class="p-kpis">
+          <div class="pk"><span>Ireland-EKA</span><strong id="pk-ie">—</strong></div>
+          <div class="pk"><span>H / Non-H</span><strong id="pk-h">—</strong></div>
+          <div class="pk"><span>Ancient Map</span><strong id="pk-anc">—</strong></div>
+          <div class="pk"><span>Clades / Projects</span><strong id="pk-cl">—</strong></div>
+        </div>
+      </header>
+      <div class="grid">
+        <section class="panel">
+          <div class="panel-head"><h2>A. Irish Maternal Diversification Waves (10,000 BCE → 1600 CE)</h2><span class="badge">5-Act LTT</span></div>
+          <div class="lg" id="p-ltt-lg"></div>
+          <div class="ltt-box" id="p-ltt"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>B. Ireland &amp; North Atlantic Ancient Genomes</h2><span class="badge" id="p-anc-badge">♀ &amp; ♂</span></div>
+          <div class="lg" id="p-map-lg"></div>
+          <div class="map-box" id="p-map"></div>
+          <p class="note" id="p-map-note"></p>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>C. Ireland’s Maternal Partition (1.0× of 5.3M Population)</h2><span class="badge">Mutually Exclusive</span></div>
+          <div id="p-clades"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>D. Coding vs. HVR Mutation Stability</h2><span class="badge">Mitotree Rates</span></div>
+          <div id="p-vars"></div>
+        </section>
+      </div>
+      <footer class="p-foot">
+        <span id="p-foot-l">Ireland mtDNA Atlas · Aggregate public FTDNA Discover data — zero PII.</span>
+        <span>https://davrock.github.io/ireland-mtdna-atlas/</span>
+      </footer>
+    </main>
+    <script type="module" src="./src/poster.ts"></script>
+  </body>
+</html>

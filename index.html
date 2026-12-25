@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ireland mtDNA Landscape &amp; Subclade Router (FTDNA Discover Mitotree)</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f172a'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2310b981' stroke-width='3'/%3E%3Ccircle cx='16' cy='7' r='2.8' fill='%23a78bfa'/%3E%3C/svg%3E" />
+    <meta
+      name="description"
+      content="Aggregate, GDPR-clean interactive atlas of 10,200+ Ireland-EKA mtDNA testers on FTDNA Discover Mitotree: H, U5, K, J, T, V, I, W & X breakdown, Subclade & Project Router, Mutation Stability Lookup, 12-Nation Heatmap, North Atlantic Ancient DNA Map, and 5-Act Maternal Waves."
+    />
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="canonical" href="https://davrock.github.io/ireland-mtdna-atlas/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="mtDNA Atlas Suite" />
+    <meta property="og:title" content="Ireland mtDNA Atlas: maternal lineages &amp; subclade router" />
+    <meta property="og:description" content="Explore Ireland's maternal haplogroups (H, U5, K, J, T, V, I, W, X), ancient burials (both women and men), coding vs. HVR1 mutation traps, and verified FTDNA projects." />
+    <meta property="og:url" content="https://davrock.github.io/ireland-mtdna-atlas/" />
+    <meta property="og:image" content="https://davrock.github.io/ireland-mtdna-atlas/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Ireland mtDNA Atlas: H, U5, K, J, T &amp; Subclade Router" />
+    <meta name="twitter:description" content="Interactive atlas of 10,202 Ireland-EKA mtDNA testers, North Atlantic ancient burials, coding vs. HVR1 stability checks, and 5-Act maternal waves." />
+    <link rel="stylesheet" href="./src/styles.css" />
+    <link rel="stylesheet" href="./src/suite.css" />
+  </head>
+  <body>
+    <nav class="tier-bar" aria-label="mtDNA Atlas Suite navigation">
+      <div class="tier-bar-inner">
+        <div class="tier-crumbs">
+          <span class="suite-label">mtDNA Atlas</span>
+          <a class="tier-link" href="https://davrock.github.io/mtdna-world-atlas/">World mtDNA</a>
+          <span class="tier-current" aria-current="page">Ireland mtDNA</span>
+          <span class="suite-label" style="margin-left:0.65rem;opacity:0.75;">|</span>
+          <a class="tier-link" href="https://davrock.github.io/ydna-world-atlas/" target="_blank" rel="noopener">Y-DNA Suite &nearr;</a>
+        </div>
+        <span class="tier-tagline">Zero PII &middot; Public Discover Mitotree aggregate snapshot</span>
+      </div>
+    </nav>
+
+    <header class="site-header editorial-header">
+      <div class="container header-inner">
+        <div class="header-brand">
+          <p class="eyebrow">Irish Maternal Heritage &bull; Discover Mitotree Companion</p>
+          <h1>Ireland mtDNA Landscape &amp; Subclade Router</h1>
+          <p class="subtitle">
+            <strong id="hdr-ie-testers">10,202</strong> Ireland-EKA mtDNA testers on FTDNA Discover (<span id="hdr-tree-ver">Mitotree</span>) &mdash; exploring Europe&rsquo;s <strong>H</strong> majority alongside Mesolithic <strong>U5</strong>, Neolithic <strong>K</strong>, <strong>J</strong> &amp; <strong>T</strong>, Atlantic <strong>HV0 / V</strong>, and Steppe/Northern <strong>I / W / X</strong> lineages.
+          </p>
+        </div>
+        <div class="header-right-stack">
+          <div class="header-actions">
+            <button type="button" class="btn-subtle" id="theme-toggle-btn" title="Switch to Soft Dusk low-glare reading theme">&#9680; Dusk</button>
+            <button type="button" class="btn-subtle" id="share-view-btn" title="Copy direct link to current tab and clade">Share</button>
+            <button type="button" class="btn-subtle" id="glossary-toggle-btn">Glossary</button>
+            <a class="btn-subtle" href="./poster.html" target="_blank" rel="noopener">1-Page Poster</a>
+            <a class="btn-subtle" href="https://discover.familytreedna.com/mtdna/L/story" target="_blank" rel="noopener">Discover &nearr;</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="container suite-hero" role="search">
+        <label for="atlas-lookup-input">What does your mtDNA haplogroup mean in Ireland?</label>
+        <input type="search" id="atlas-lookup-input" placeholder="Search haplogroups (H1, U5b1d1a5, K1a), burials (Killuragh), or countries&hellip;" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+        <div class="suite-tries"><span>Try</span>
+          <button type="button" class="example-chip" data-try="H1">H1</button>
+          <button type="button" class="example-chip" data-try="H3">H3</button>
+          <button type="button" class="example-chip" data-try="U5b1d1a5">U5b1d1a5</button>
+          <button type="button" class="example-chip" data-try="K1a">K1a</button>
+          <button type="button" class="example-chip" data-try="J1c">J1c</button>
+          <button type="button" class="example-chip" data-try="T2b">T2b</button>
+          <button type="button" class="example-chip" data-try="V">V</button>
+          <button type="button" class="example-chip" id="surprise-btn">Surprise me</button>
+        </div>
+      </div>
+
+      <div class="container">
+        <div id="atlas-lookup-results" class="lookup-results" hidden></div>
+      </div>
+
+      <div class="container" id="glossary-panel" hidden>
+        <div class="glossary-card">
+          <div class="card-head-row" style="margin-bottom:0.5rem;">
+            <h2 style="margin:0;font-size:1rem;">Plain-English Glossary &amp; Reading Irish mtDNA Honestly</h2>
+            <button type="button" class="btn-ghost" id="glossary-close-btn" style="padding:0.2rem 0.6rem;font-size:0.8rem;">Close &times;</button>
+          </div>
+          <div class="glossary-grid">
+            <div><strong>Ireland-EKA Maternal Testers:</strong> Individuals on FTDNA&rsquo;s Mitotree who listed Ireland as their Earliest Known Direct Maternal Ancestor country. Both women and men carry and test their mother&rsquo;s mtDNA.</div>
+            <div><strong>Maternal Continuity vs. Y-DNA Turnover:</strong> While Bronze Age Bell Beaker arrivals replaced ~90% of Irish <em>paternal</em> lineages with R-L21, ancient and modern Irish <em>maternal</em> lineages retain deep Mesolithic (<strong>U5</strong>) and Neolithic (<strong>K, J, T, H, V</strong>) diversity.</div>
+            <div><strong>Coding vs. HVR1/HVR2 Trap:</strong> Mutations in the <strong>Coding</strong> region are slow and phylogenetically reliable. Fast <strong>HVR1/HVR2</strong> control-region mutations recur independently across unrelated branches &mdash; use the Tab 3 Mutation Checker before trusting a shared HVR marker.</div>
+            <div><strong>1.0&times; Living Carrier Estimates:</strong> Unlike Y-DNA (men only, 0.5&times;), every person inherits mtDNA from their mother. Population-weighted living carrier estimates therefore multiply prevalence by Ireland&rsquo;s <strong>full 5.3M population</strong>.</div>
+            <div><strong>Normalized Prevalence:</strong> Dividing a clade&rsquo;s count in a nation by <em>total Mitotree testers in that nation</em> removes testing-volume distortion across Ireland, Britain, Scandinavia, and Continental Europe.</div>
+            <div><strong>Zero PII &amp; Non-Affiliation:</strong> Contains only aggregate FTDNA Discover clade counts and published academic ancient genomes &mdash; zero surnames, zero kit IDs, zero private project scraping.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container kpi-strip" id="kpi-strip" aria-label="Key Irish mtDNA metrics">
+        <div class="kpi-card has-tip" tabindex="0" data-tip="Testers on FTDNA's public Mitotree listing Ireland as their Earliest Known Direct Maternal Ancestor country (aggregate Discover snapshot).">
+          <span class="kpi-label">Ireland-EKA Testers <span class="kpi-q" aria-hidden="true">?</span></span>
+          <span class="kpi-val" id="kpi-ie-total">&mdash;</span>
+          <span class="kpi-sub" id="kpi-ie-sub">Plus Northern Ireland testers</span>
+        </div>
+        <div class="kpi-card has-tip" tabindex="0" data-tip="Share of Ireland-EKA maternal lines belonging to Haplogroup H (43%+ in Ireland vs ~35% of global known-origin testers), Europe's largest maternal clade.">
+          <span class="kpi-label">Haplogroup H Share <span class="kpi-q" aria-hidden="true">?</span></span>
+          <span class="kpi-val" id="kpi-h-pct">&mdash;</span>
+          <span class="kpi-sub" id="kpi-h-sub">Largest Irish maternal clade</span>
+        </div>
+        <div class="kpi-card has-tip" tabindex="0" data-tip="Share of Ireland-EKA maternal lines outside H — led by U5 (Mesolithic hunter-gatherers), J, K, T (Neolithic farmers), HV0/V, and I/W/X.">
+          <span class="kpi-label">Non-H Diversity <span class="kpi-q" aria-hidden="true">?</span></span>
+          <span class="kpi-val" id="kpi-non-h-pct">&mdash;</span>
+          <span class="kpi-sub" id="kpi-non-h-sub">U5, J, K, T, V, I, W &amp; X</span>
+        </div>
+        <div class="kpi-card has-tip" tabindex="0" data-tip="Published ancient genomes across Ireland, Britain, and the North Atlantic with primary study metadata — including BOTH women (♀) and men (♂) with paired Y-DNA where published.">
+          <span class="kpi-label">Ancient Genomes <span class="kpi-q" aria-hidden="true">?</span></span>
+          <span class="kpi-val" id="kpi-ancient">&mdash;</span>
+          <span class="kpi-sub" id="kpi-ancient-sub">North Atlantic &amp; Ireland</span>
+        </div>
+        <div class="kpi-card kpi-highlight has-tip" tabindex="0" data-tip="Connected Mitotree subclades indexed with Ireland counts, defining coding/HVR mutations, and matched verified FTDNA group projects.">
+          <span class="kpi-label">Clades in Router <span class="kpi-q" aria-hidden="true">?</span></span>
+          <span class="kpi-val" id="kpi-clades">&mdash;</span>
+          <span class="kpi-sub" id="kpi-clades-sub">Mapped to verified projects</span>
+        </div>
+      </div>
+
+      <div class="container">
+        <details class="overview-drawer" id="overview-drawer">
+          <summary class="overview-summary">
+            <span><strong>Maternal Overview</strong> &middot; How all <strong id="ov-total">10,202</strong> Ireland-EKA mtDNA testers divide across H, U5, K, J, T, HV0/V, I/W/X &amp; other lineages</span>
+            <span class="overview-toggle-hint">Expand &darr;</span>
+          </summary>
+          <div class="overview-body">
+            <div class="root-split-block">
+              <div class="root-split-head">
+                <span class="mini-kicker">Mutually Exclusive Share of All Ireland-EKA Testers (Click any segment to route)</span>
+                <span class="muted">Full 1.0&times; population living estimates in Tab 1</span>
+              </div>
+              <div class="root-split-bar" id="overview-root-bar"></div>
+            </div>
+            <div>
+              <div class="mini-kicker" style="margin-bottom:0.4rem;">Top 12 Irish Maternal Subclades (Click any card to open its routing profile)</div>
+              <div class="branch-mini-grid" id="overview-branches"></div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="container nav-wrap">
+        <div class="tablist" role="tablist" aria-label="Ireland mtDNA Atlas modules">
+          <button type="button" role="tab" id="tab-composition" data-panel="panel-composition" aria-controls="panel-composition" aria-selected="true">1. Composition</button>
+          <button type="button" role="tab" id="tab-router" data-panel="panel-router" aria-controls="panel-router" aria-selected="false" tabindex="-1">2. Subclade Router</button>
+          <button type="button" role="tab" id="tab-tree" data-panel="panel-tree" aria-controls="panel-tree" aria-selected="false" tabindex="-1">3. Tree &amp; Variants</button>
+          <button type="button" role="tab" id="tab-heatmap" data-panel="panel-heatmap" aria-controls="panel-heatmap" aria-selected="false" tabindex="-1">4. 12-Nation Heatmap</button>
+          <button type="button" role="tab" id="tab-ancient" data-panel="panel-ancient" aria-controls="panel-ancient" aria-selected="false" tabindex="-1">5. Ancient Map</button>
+          <button type="button" role="tab" id="tab-waves" data-panel="panel-waves" aria-controls="panel-waves" aria-selected="false" tabindex="-1">6. Waves &amp; Story</button>
+          <button type="button" role="tab" id="tab-compare" data-panel="panel-compare" aria-controls="panel-compare" aria-selected="false" tabindex="-1">7. MRCA &amp; Compare</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <!-- TAB 1: Composition & Diversity -->
+      <section role="tabpanel" id="panel-composition" aria-labelledby="tab-composition" tabindex="0">
+        <div class="panel-inner">
+          <div class="section-head">
+            <div>
+              <h2>Whole-Island Maternal Composition: H &amp; Non-H Diversity</h2>
+              <p class="lead" id="comp-subtitle">
+                Every Ireland-EKA Mitotree tester partitioned into mutually exclusive maternal macro-groups. Unlike paternal Y-DNA (dominated by Bell Beaker R-L21), Irish mtDNA preserves broad Mesolithic, Neolithic, and Atlantic layers.
+              </p>
+            </div>
+            <div class="controls-inline">
+              <div class="seg-control" role="group" aria-label="Composition view mode" id="comp-mode-toggle">
+                <button type="button" class="seg-btn active" data-mode="pct">All Ireland-EKA (%)</button>
+                <button type="button" class="seg-btn" data-mode="enrichment">IE vs. Global (&times;)</button>
+                <button type="button" class="seg-btn" data-mode="living">Living Carriers (1.0&times;)</button>
+              </div>
+              <button type="button" class="btn-secondary" id="export-comp-png" style="padding:0.35rem 0.7rem;font-size:0.78rem;">PNG</button>
+              <button type="button" class="btn-secondary" id="export-comp-csv" style="padding:0.35rem 0.7rem;font-size:0.78rem;">CSV</button>
+            </div>
+          </div>
+
+          <div class="card chart-card">
+            <div class="chart-title-row">
+              <h3>Ireland-EKA Maternal Partition &amp; Top Subclades</h3>
+              <span class="badge-neutral" id="comp-mode-badge">All Ireland-EKA (%)</span>
+            </div>
+            <div id="comp-stacked-bar" class="ie-stacked-wrap"></div>
+            <div id="comp-chart" class="chart-stage"></div>
+          </div>
+
+          <div class="method-banner">
+            <strong>Why Irish mtDNA Looks So Different from Irish Y-DNA:</strong> In the Early Bronze Age (~2500&ndash;2000 BCE), Steppe-derived Bell Beaker men replaced roughly 90% of Ireland&rsquo;s paternal lineages with <strong>R-L21</strong>. Maternal lineages tell a story of deeper continuity: nearly <strong>10%</strong> of Ireland-EKA testers still carry Mesolithic hunter-gatherer <strong>U5</strong>, while Neolithic farming arrivals (<strong>K, J, T, H, V</strong>) form the island&rsquo;s core maternal mosaic.
+          </div>
+
+          <div class="grid-2">
+            <div class="card deferred-table-card">
+              <h3>Top Haplogroup H Subclades in Ireland</h3>
+              <p class="small-note">Click any clade to open its routing profile, mutation rates, and verified FTDNA projects in Tab 2.</p>
+              <div class="table-scroll" tabindex="0" role="region" aria-label="H subclades in Ireland">
+                <table class="data-table" id="h-table"></table>
+              </div>
+            </div>
+            <div class="card deferred-table-card">
+              <h3>Major Non-H Maternal Lineages in Ireland</h3>
+              <p class="small-note">U5, K, J, T, HV0/V, I, W, X, and other non-H clades ranked by Ireland-EKA tester count.</p>
+              <div class="table-scroll" tabindex="0" role="region" aria-label="Non-H lineages in Ireland">
+                <table class="data-table" id="non-h-table"></table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Subclade & Project Router -->
+      <section role="tabpanel" id="panel-router" aria-labelledby="tab-router" tabindex="0" hidden>
+        <div class="panel-inner">
+          <div class="section-head">
+            <div>
+              <h2>Subclade &amp; Project Router (&ldquo;Where Do I Belong?&rdquo;)</h2>
+              <p class="lead">Select a showcase Irish maternal branch below, or search any haplogroup at the top, to view lineage ancestry, TMRCA vs. parent bottleneck span, defining Coding vs. HVR mutations, normalized country prevalence, closest North Atlantic ancient burials, and HTTP-verified FTDNA group projects.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="ie-router-controls">
+              <div class="ie-pills" id="router-showcase-pills"></div>
+            </div>
+            <div id="router-result"></div>
+          </div>
+
+          <div class="card">
+            <h3>Verified FTDNA mtDNA Project Directory (<span id="router-dir-count">&mdash;</span> Projects)</h3>
+            <p class="small-note">Every project URL below was verified HTTP 200 on FamilyTreeDNA before publishing. Join both the regional <strong>Ireland mtDNA</strong> project and your specific haplogroup project for the best matches.</p>
+            <div id="router-directory" class="ie-proj-grid"></div>
+          </div>
+
+          <div class="card">
+            <h3>The mtDNA &amp; Y-DNA Atlas Suites &amp; Companion Tools</h3>
+            <div class="companion-grid">
+              <div class="companion-card">
+                <div><h4>Tier 1 · World mtDNA Macro Atlas</h4><p>Step back to the global human Mitotree (root L): 325,790 kits, 3,280 geocoded ancient genomes (♀ &amp; ♂), and UN population-weighted prevalence.</p></div>
+                <a class="btn-secondary" href="https://davrock.github.io/mtdna-world-atlas/" target="_blank" rel="noopener">Open World mtDNA &rarr;</a>
+              </div>
+              <div class="companion-card">
+                <div><h4>Companion · Ireland Y-DNA Atlas</h4><p>Compare maternal continuity directly against Irish paternal lines: 22,459 Ireland-EKA men, R-L21 vs. Non-L21, and 695 North Atlantic burials.</p></div>
+                <a class="btn-secondary" href="https://davrock.github.io/ireland-ydna-atlas/" target="_blank" rel="noopener">Open Ireland Y-DNA &rarr;</a>
+              </div>
+              <div class="companion-card">
+                <div><h4>FTDNA Discover Mitotree &amp; Million Mito</h4><p>Official live maternal haplotree stories, ancient connections, scientific mutation rates, and the Million Mito citizen-science initiative.</p></div>
+                <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+                  <a class="btn-secondary" href="https://discover.familytreedna.com/mtdna/L/story" target="_blank" rel="noopener">Mitotree &nearr;</a>
+                  <a class="btn-ghost" href="https://blog.familytreedna.com/join-the-million-mito-project/" target="_blank" rel="noopener">Million Mito &nearr;</a>
+                </div>
+              </div>
+              <div class="companion-card">
+                <div><h4>YFull MTree &amp; HaploGrep 3</h4><p>Cross-check mtDNA subclade calls, PhyloTree/Mitotree equivalences, and raw FASTA/VCF haplogroup classification.</p></div>
+                <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+                  <a class="btn-secondary" href="https://www.yfull.com/mtree/" target="_blank" rel="noopener">YFull MTree &nearr;</a>
+                  <a class="btn-ghost" href="https://haplogrep.i-med.ac.at/" target="_blank" rel="noopener">HaploGrep 3 &nearr;</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Family Tree & Variant Traps -->
+      <section role="tabpanel" id="panel-tree" aria-labelledby="tab-tree" tabindex="0" hidden>
+        <div class="panel-inner">
+          <div class="section-head">
+            <div>
+              <h2>Zoomable Irish mtDNA Tree, Bottlenecks &amp; HVR1 Trap Checker</h2>
+              <p class="lead">
+                Wedges are sized by Ireland-EKA maternal testers. Starts focused on <strong>R</strong> (91.8% of Ireland) with one-click zoom out to <strong>L</strong> (all human lines). <strong>Click any wedge to zoom in; click the centre to step back out.</strong>
+              </p>
+            </div>
+            <div class="controls-inline">
+              <div class="seg-control" role="group" aria-label="Tree wheel colour mode">
+                <button type="button" class="seg-btn active" data-tree-color="branch" aria-pressed="true">By Macro Branch</button>
+                <button type="button" class="seg-btn" data-tree-color="era" aria-pressed="false">By TMRCA Era</button>
+                <button type="button" class="seg-btn" data-tree-color="bottleneck" aria-pressed="false">By Bottleneck Span</button>
+              </div>
+              <button type="button" class="btn-secondary" id="export-sunburst-svg" style="padding:0.35rem 0.65rem;font-size:0.78rem;">SVG</button>
+              <button type="button" class="btn-secondary" id="export-sunburst-png" style="padding:0.35rem 0.65rem;font-size:0.78rem;">PNG</button>
+            </div>
+          </div>
+
+          <div class="quick-zoom-bar" id="tree-quick-zoom"></div>
+
+          <div class="phylo-layout">
+            <div class="card">
+              <div id="tree-breadcrumb" class="phylo-breadcrumb"></div>
+              <div id="tree-legend" class="map-legend"></div>
+              <div id="tree-sunburst"></div>
+              <p class="small-note" style="margin-top:0.6rem;">
+                Each ring steps down one branching split loaded in this Irish snapshot. Hover any wedge for TMRCA, Ireland count, and defining Coding/HVR variant counts.
+              </p>
+            </div>
+            <div class="side-stack">
+              <div class="card" id="tree-detail"></div>
+              <div class="card">
+                <h3>Bottleneck Span vs. Irish Branch Size (Log Scale)</h3>
+                <p class="small-note">Upper-right branches survived millennia on a single maternal line before branching into many Irish descendants. Click a dot to zoom the wheel.</p>
+                <div id="tree-scatter"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head-row">
+              <div>
+                <h3 style="margin:0;">Mutation Stability Lookup &amp; HVR1 Trap Checker</h3>
+                <p class="small-note" style="margin:0.2rem 0 0;">Search any defining mtDNA mutation (e.g. <code>T742C</code>, <code>C16270T</code>, <code>G16129A</code>, <code>T16311C</code>) across all loaded Irish Mitotree clades to check whether it is a stable <strong>Coding</strong> SNP or a fast, recurrent <strong>HVR1/HVR2</strong> trap.</p>
+              </div>
+            </div>
+            <div class="controls-inline" style="margin-bottom:0.65rem;">
+              <input type="search" id="variant-search-input" class="text-input" style="max-width:300px;" placeholder="Enter mutation (e.g. T742C, C16270T)..." aria-label="Search mtDNA mutation" />
+              <div class="suite-tries" style="margin:0;">
+                <button type="button" class="example-chip var-chip" data-var="T742C">T742C</button>
+                <button type="button" class="example-chip var-chip" data-var="C16270T">C16270T</button>
+                <button type="button" class="example-chip var-chip" data-var="G16129A">G16129A</button>
+                <button type="button" class="example-chip var-chip" data-var="T16311C">T16311C</button>
+              </div>
+            </div>
+            <div id="variant-search-results"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: 12-Nation Heatmap -->
+      <section role="tabpanel" id="panel-heatmap" aria-labelledby="tab-heatmap" tabindex="0" hidden>
+        <div class="panel-inner">
+          <div class="section-head">
+            <div>
+              <h2>12-Nation Normalized Prevalence &amp; Enrichment Matrix</h2>
+              <p class="lead">Compare Ireland side-by-side with Northern Ireland, Britain, Scandinavia, and Atlantic Europe using FTDNA Discover&rsquo;s per-country Mitotree denominators &mdash; removing testing-volume distortion.</p>
+            </div>
+            <div class="controls-inline">
+              <div class="seg-control" role="group" aria-label="Heatmap metric" id="heatmap-mode-toggle">
+                <button type="button" class="seg-btn active" data-mode="prevalence">% of Country&rsquo;s Testers</button>
+                <button type="button" class="seg-btn" data-mode="ratio">Ratio vs. Ireland</button>
+              </div>
+              <button type="button" class="btn-secondary" id="export-hm-csv" style="padding:0.35rem 0.65rem;font-size:0.78rem;">CSV</button>
+              <button type="button" class="btn-secondary" id="export-hm-json" style="padding:0.35rem 0.65rem;font-size:0.78rem;">JSON</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="chart-title-row">
+              <h3>Ireland &amp; 11 Peer Nations &times; Key Maternal Clades</h3>
+              <span class="badge-neutral" id="heatmap-mode-badge">Each row shaded to its own peak &middot; Click any clade to route</span>
+            </div>
+            <div id="heatmap-chart" class="heatmap-wrap" tabindex="0" role="region" aria-label="12-nation maternal prevalence matrix"></div>
+            <p class="footnote">
+              Notice how <strong>H3</strong> and <strong>V</strong> accentuate along the Atlantic facade (Ireland/Spain/Portugal), <strong>U5</strong> peaks in Scandinavia and remains strong in Ireland (~9.8%), while <strong>J</strong>, <strong>T</strong>, and <strong>K</strong> spread widely across Neolithic Atlantic Europe.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: Ancient DNA Map -->
+      <section role="tabpanel" id="panel-ancient" aria-labelledby="tab-ancient" tabindex="0" hidden>
+        <div class="panel-inner">
+          <div class="section-head">
+            <div>
+              <h2>Ireland &amp; North Atlantic Ancient DNA Map (8000 BCE &rarr; 1600 CE)</h2>
+              <p class="lead"><strong id="anc-summary">&mdash;</strong>. Unlike Y-DNA, ancient mtDNA captures <strong>both women (&#9792;) and men (&#9794;)</strong> &mdash; revealing paired maternal + paternal haplogroups from Mesolithic caves, Neolithic megaliths, Bell Beaker graves, and Viking burials.</p>
+            </div>
+            <div class="controls-inline">
+              <label class="toggle-chip" title="Shade countries by modern normalized haplogroup prevalence behind the ancient burial dots">
+                <input type="checkbox" id="anc-show-modern" />
+                <span>Overlay modern hotspots</span>
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" id="anc-ie-only" />
+                <span>Ireland only</span>
+              </label>
+              <button type="button" class="btn-secondary" id="export-anc-svg" style="padding:0.35rem 0.65rem;font-size:0.78rem;">SVG</button>
+              <button type="button" class="btn-secondary" id="export-anc-png" style="padding:0.35rem 0.65rem;font-size:0.78rem;">PNG</button>
+              <button type="button" class="btn-secondary" id="export-anc-csv" style="padding:0.35rem 0.65rem;font-size:0.78rem;">CSV</button>
+            </div>
+          </div>
+
+          <div class="card slider-card">
+            <div class="slider-row">
+              <button type="button" id="anc-play-btn" class="btn-primary">&#9654; Play Timeline</button>
+              <div class="slider-wrap">
+                <input type="range" id="anc-year-slider" min="-8000" max="1600" step="200" value="1600" aria-label="Ancient DNA year cutoff" />
+                <div class="slider-ticks"><span>8000 BCE</span><span>4500 BCE (Neo)</span><span>2500 BCE (BA)</span><span>500 BCE (IA)</span><span>800 CE (Vik)</span><span>1600 CE</span></div>
+              </div>
+              <div class="slider-readout">
+                <span class="readout-label">Showing burials up to</span>
+                <strong id="anc-year-label">1600 CE</strong>
+                <span class="readout-sub" id="anc-count-label">&mdash;</span>
+              </div>
+            </div>
+            <div id="anc-era-strip" class="anc-era-strip"></div>
+          </div>
+
+          <details class="culture-disclosure">
+            <summary class="culture-summary">
+              <span><strong>Filter by Archaeological Culture Horizon</strong> &middot; Mesolithic Hunters &rarr; Neolithic Megaliths &rarr; Bell Beaker &rarr; Bronze/Iron Age &rarr; Viking &amp; Medieval</span>
+              <span class="overview-toggle-hint">Expand &darr;</span>
+            </summary>
+            <div class="culture-disclosure-body">
+              <div id="anc-culture-grid" class="culture-grid"></div>
+            </div>
+          </details>
+
+          <div class="card anc-research-filters" aria-label="Ancient DNA research filters">
+            <div class="anc-filter-field">
+              <label for="anc-filter-sex">Sex:</label>
+              <select id="anc-filter-sex" class="select-input">
+                <option value="all">All (&#9792; &amp; &#9794;)</option>
+                <option value="F">&#9792; Female</option>
+                <option value="M">&#9794; Male</option>
+              </select>
+            </div>
+            <div class="anc-filter-field">
+              <label for="anc-filter-ydna">Paired Y-DNA:</label>
+              <select id="anc-filter-ydna" class="select-input">
+                <option value="all">All</option>
+                <option value="has">Has paired Y-DNA</option>
+                <option value="I2">I / I2a (Megalithic)</option>
+                <option value="R-L21">R-L21 / DF13</option>
+                <option value="R1b">Any R1b</option>
+              </select>
+            </div>
+            <button type="button" id="anc-filter-reset" class="btn-ghost anc-filter-reset" hidden>Reset filters</button>
+          </div>
+
+          <div class="map-layout">
+            <div class="card">
+              <div class="map-toolbar">
+                <div class="map-legend" id="anc-filter-pills" role="group" aria-label="Filter burials by maternal group"></div>
+                <div class="map-view-strip" role="group" aria-label="Map region presets">
+                  <button type="button" class="mini-view-btn active" data-map-view="north-atlantic">North Atlantic</button>
+                  <button type="button" class="mini-view-btn" data-map-view="britain-ireland">Britain &amp; Ireland</button>
+                  <button type="button" class="mini-view-btn" data-map-view="ireland">Ireland</button>
+                </div>
+              </div>
+              <div id="ancient-map-chart" class="map-stage"></div>
+            </div>
+            <div class="side-stack">
+              <div class="card" id="anc-detail"></div>
+              <div class="card">
+                <h3>Top Multi-Clade Archaeological Sites</h3>
+                <p class="small-note">Click any site to filter the catalog below.</p>
+                <div id="anc-sites-strip" class="anc-sites-grid"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card deferred-table-card">
+              <div class="card-head-row">
+                <h3>Searchable Burial Catalog (<span id="anc-geo-count">&mdash;</span> geocoded)</h3>
+                <input type="search" id="anc-search-input" class="text-input" style="max-width:250px;" placeholder="Filter site, country, culture, Y-DNA..." />
+              </div>
+              <div class="table-scroll" tabindex="0" role="region" aria-label="Geocoded ancient burials">
+                <table class="data-table" id="anc-table"></table>
+              </div>
+              <p class="small-note" id="anc-table-note" aria-live="polite" style="margin:0.5rem 0 0;"></p>
+            </div>
+            <div class="card deferred-table-card">
+              <h3>Awaiting Published Coordinates (<span id="anc-pend-count">&mdash;</span>)</h3>
+              <div class="table-scroll" tabindex="0" role="region" aria-label="Pending ancient burials">
+                <table class="data-table" id="anc-pend-table"></table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: Waves & 5-Act Story -->
+      <section role="tabpanel" id="panel-waves" aria-labelledby="tab-waves" tabindex="0" hidden>
+        <div class="panel-inner">
+          <div class="section-head">
+            <div>
+              <h2>Irish Maternal Diversification Waves (10,000 BCE &rarr; 1600 CE)</h2>
+              <p class="lead">Lineage-Through-Time branching curve for clades present in Ireland (&ge;3 Ireland-EKA testers) &mdash; tracing <strong>H</strong>, <strong>U5</strong>, <strong>K</strong>, <strong>J &amp; T</strong>, and <strong>V / I / W / X</strong> across five epochs of Irish maternal history.</p>
+            </div>
+            <div class="controls-inline">
+              <div class="seg-control" role="group" aria-label="Waves chart mode" id="ltt-metric-toggle">
+                <button type="button" class="seg-btn active" data-metric="share">Share of Growth (%)</button>
+                <button type="button" class="seg-btn" data-metric="splits">New Branches</button>
+              </div>
+              <label class="toggle-chip" title="Overlay public paleoclimate & historical horizons">
+                <input type="checkbox" id="ltt-show-climate" checked />
+                <span>Paleoclimate horizons</span>
+              </label>
+              <button type="button" class="btn-secondary" id="export-ltt-png" style="padding:0.35rem 0.65rem;font-size:0.78rem;">PNG</button>
+              <details class="options-disclosure">
+                <summary>Display options</summary>
+                <div class="options-menu">
+                  <div class="options-group-label">Smoothing</div>
+                  <div class="seg-control seg-vertical" role="group" aria-label="Smoothing" id="ltt-smooth-toggle">
+                    <button type="button" class="seg-btn active" data-smooth="ci">68% CI Smoothed</button>
+                    <button type="button" class="seg-btn" data-smooth="light">Sharper Pulses</button>
+                    <button type="button" class="seg-btn" data-smooth="raw">Raw Counts</button>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <div class="story-shell">
+            <div class="story-shell-head">
+              <div>
+                <h3>Five Acts of Irish mtDNA: Mesolithic &rarr; Neolithic &rarr; Bronze Age &rarr; Iron Age &rarr; Medieval &amp; Viking</h3>
+                <span class="muted" style="font-size:0.8rem;">Click any act to spotlight that epoch on the chart, or play the guided walkthrough</span>
+              </div>
+              <div class="story-nav-controls">
+                <button type="button" class="btn-secondary" id="story-prev-btn" style="padding:0.35rem 0.65rem;font-size:0.78rem;">&larr; Prev</button>
+                <button type="button" class="btn-primary" id="story-play-btn" style="padding:0.35rem 0.75rem;font-size:0.78rem;">&#9654; Play 5-Act Story</button>
+                <button type="button" class="btn-secondary" id="story-next-btn" style="padding:0.35rem 0.65rem;font-size:0.78rem;">Next &rarr;</button>
+                <button type="button" class="btn-ghost" id="story-clear-btn" style="padding:0.35rem 0.6rem;font-size:0.78rem;" hidden>Show Full Timeline</button>
+              </div>
+            </div>
+            <div class="act-strip" id="story-act-strip"></div>
+            <div class="act-spotlight" id="story-spotlight"></div>
+          </div>
+
+          <div class="clade-pills" id="ltt-pills"></div>
+
+          <div class="card chart-card">
+            <div class="chart-title-row">
+              <h3 id="ltt-chart-title">Irish Maternal Branching Share Over Time</h3>
+              <span class="badge-neutral" id="ltt-mode-badge">100% stacked share</span>
+            </div>
+            <div id="ltt-chart" class="chart-stage"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <h3>Cumulative Surviving Irish-Present Branches</h3>
+              <div id="ltt-cum-chart" class="chart-stage-sm"></div>
+            </div>
+            <div class="card">
+              <h3>Key Maternal Continuity Takeaways</h3>
+              <ul class="insight-list" id="ltt-insights"></ul>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card deferred-table-card">
+              <h3>Top Maternal Starbursts (Polytomies)</h3>
+              <p class="small-note">Ancestral mothers generating 4+ surviving major branches in Ireland.</p>
+              <div class="table-scroll" tabindex="0" role="region" aria-label="Maternal starbursts">
+                <table class="data-table" id="starburst-table"></table>
+              </div>
+            </div>
+            <div class="card deferred-table-card">
+              <h3>Longest Sleeper Bottlenecks</h3>
+              <p class="small-note">Clades with 600+ years between Formation and TMRCA.</p>
+              <div class="table-scroll" tabindex="0" role="region" aria-label="Longest maternal bottlenecks">
+                <table class="data-table" id="bottleneck-table"></table>
+              </div>
+            </div>
+          </div>
+
+          <div class="method-banner">
+            <strong>Data Provenance &amp; EU GDPR Privacy Guarantee:</strong> Built exclusively from public aggregate FTDNA Discover Mitotree JSONs (<code>discover.familytreedna.com</code>) and published academic ancient genomes. Zero member kit IDs, zero living-person surnames, and zero scraping of private project tables.
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 7: MRCA & Compare -->
+      <section role="tabpanel" id="panel-compare" aria-labelledby="tab-compare" tabindex="0" hidden>
+        <div class="panel-inner">
+          <div class="section-head">
+            <div>
+              <h2>Two-Clade MRCA &amp; Divergence Calculator</h2>
+              <p class="lead">Compare any two maternal haplogroups (e.g. <code>H1</code> + <code>U5b1d1a5</code>, <code>K1a</code> + <code>J1c</code>, <code>T2b</code> + <code>V</code>) to compute their deepest shared ancestral mother, divergence date, parallel lineage paths, shared North Atlantic ancient burials, and country prevalence.</p>
+            </div>
+          </div>
+          <div id="mrca-root"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p>
+          <strong>Independent Community Visualization:</strong> Not affiliated with or endorsed by FamilyTreeDNA / Gene by Gene, Ltd.
+          Aggregate Mitotree metrics &amp; age estimates credited to
+          <a href="https://discover.familytreedna.com/mtdna/L/story" target="_blank" rel="noopener">FTDNA Discover Mitotree</a>
+          (<span id="ftr-ver">Mitotree</span>, snapshot <span id="ftr-date">&mdash;</span>); ancient DNA records originate from published academic studies.
+          Zero living-person PII (EU GDPR-clean). Any removal or modification request from FamilyTreeDNA will be honored immediately.
+        </p>
+        <div class="footer-right">
+          <a href="./clade/">Browse A&ndash;Z</a>
+          <span>&middot;</span>
+          <a href="https://davrock.github.io/mtdna-world-atlas/">World mtDNA</a>
+          <span>&middot;</span>
+          <a href="https://davrock.github.io/ireland-ydna-atlas/">Ireland Y-DNA</a>
+          <span>&middot;</span>
+          <a href="https://davrock.github.io/ydna-world-atlas/">World Y-DNA</a>
+          <span>&middot;</span>
+          <a href="https://davrock.github.io/r1b-macro-atlas/">Macro R1b</a>
+          <span>&middot;</span>
+          <a href="https://davrock.github.io/r-s1194-atlas/">R-S1194</a>
+          <span>&middot;</span>
+          <a href="https://www.yfull.com/mtree/" target="_blank" rel="noopener">YFull MTree</a>
+          <span>&middot;</span>
+          <a href="https://blog.familytreedna.com/join-the-million-mito-project/" target="_blank" rel="noopener">Million Mito</a>
+          <span>&middot;</span>
+          <a href="https://rockettgenealogy.ie/" target="_blank" rel="noopener">Rockett Genealogy</a>
+          <a
+            class="hits-badge"
+            href="https://hits.sh/davrock.github.io/ireland-mtdna-atlas/"
+            target="_blank"
+            rel="noopener"
+            title="View daily page visit stats"
+          >
+            <img
+              src="https://hits.sh/davrock.github.io/ireland-mtdna-atlas.svg?style=flat-square&amp;label=Visits&amp;color=0f766e&amp;labelColor=0f172a"
+              alt="Page visits counter"
+              height="20"
+            />
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <div id="tooltip" class="tooltip" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

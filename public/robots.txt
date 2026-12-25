@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://davrock.github.io/mtdna-world-atlas/sitemap.xml

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+raw_cache/
+.env
+.env.*
+*.pem
+*.key
+*.tsbuildinfo
+.DS_Store
+*.log
+/tmp/
