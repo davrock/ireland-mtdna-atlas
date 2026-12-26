@@ -109,7 +109,7 @@ export function renderComposition(
   chartEl.innerHTML = '';
   const width = Math.max(280, chartEl.clientWidth || 860);
   const narrow = width < 560;
-  const margin = { top: 28, right: narrow ? 78 : 118, bottom: 38, left: narrow ? 78 : 260 };
+  const margin = { top: 28, right: narrow ? 92 : 124, bottom: 38, left: narrow ? 74 : 260 };
   const rowH = 26;
   const height = margin.top + margin.bottom + pool.length * rowH;
 
@@ -122,13 +122,13 @@ export function renderComposition(
   const x = d3.scaleLinear().domain([0, maxVal * 1.18]).range([margin.left, width - margin.right]);
   const y = d3.scaleBand().domain(pool.map((d) => d.clade)).range([margin.top, height - margin.bottom]).padding(0.22);
 
-  const svg = d3.select(chartEl).append('svg').attr('viewBox', `0 0 ${width} ${height}`).style('width', '100%').style('height', 'auto');
+  const svg = d3.select(chartEl).append('svg').attr('viewBox', `0 0 ${width} ${height}`).style('width', '100%').style('height', 'auto').style('display', 'block');
 
   svg
     .append('text')
-    .attr('x', narrow ? 0 : margin.left)
+    .attr('x', narrow ? 4 : margin.left)
     .attr('y', 16)
-    .style('font-size', '12px')
+    .style('font-size', narrow ? '11px' : '12px')
     .style('font-weight', '700')
     .style('fill', 'var(--ink-muted)')
     .text(
@@ -177,19 +177,30 @@ export function renderComposition(
     .call(
       d3.axisLeft(y).tickFormat((cl) => {
         const hit = pool.find((r) => r.clade === cl);
-        if (!hit || narrow) return cl;
+        if (!hit) return cl;
+        if (narrow) return cl.length > 9 ? `${cl.slice(0, 8)}…` : cl;
         return hit.label.length > 34 ? `${hit.label.slice(0, 33)}…` : hit.label;
       }),
     )
     .selectAll('text')
     .style('fill', 'var(--ink)')
-    .style('font-size', '11px');
+    .style('font-size', narrow ? '10px' : '11px');
 
-  svg
+  const barTipHtml = (d: CompositionItem) =>
+    `<strong>${escapeHtml(d.label)}</strong><br/>` +
+    `Ireland-EKA: <b>${d.ie_count.toLocaleString()}</b> (${d.ie_share_pct.toFixed(2)}%)<br/>` +
+    `Est. living in IE (1.0×): <b>~${fmtLiving(d.est_living_ie)}</b><br/>` +
+    `IE vs Global: <b>${d.ie_enrichment !== null ? `${d.ie_enrichment.toFixed(2)}×` : '—'}</b><br/>` +
+    `<em>Click to open router card</em>`;
+
+  const bars = svg
     .selectAll('rect.bar')
     .data(pool)
     .join('rect')
     .attr('class', 'bar')
+    .attr('tabindex', 0)
+    .attr('role', 'button')
+    .attr('aria-label', (d) => `${d.label}: ${d.ie_count.toLocaleString()} Ireland-EKA (${d.ie_share_pct.toFixed(2)}%), ~${fmtLiving(d.est_living_ie)} est. living carriers (1.0×)`)
     .attr('x', margin.left)
     .attr('y', (d) => y(d.clade) ?? 0)
     .attr('width', (d) => Math.max(2, x(valOf(d)) - margin.left))
@@ -197,18 +208,22 @@ export function renderComposition(
     .attr('rx', 4)
     .attr('fill', (d) => d.color)
     .style('cursor', 'pointer')
-    .on('mousemove', (evt, d) => {
-      tipShow(
-        evt,
-        `<strong>${escapeHtml(d.label)}</strong><br/>` +
-          `Ireland-EKA: <b>${d.ie_count.toLocaleString()}</b> (${d.ie_share_pct.toFixed(2)}%)<br/>` +
-          `Est. living in IE (1.0×): <b>~${fmtLiving(d.est_living_ie)}</b><br/>` +
-          `IE vs Global: <b>${d.ie_enrichment !== null ? `${d.ie_enrichment.toFixed(2)}×` : '—'}</b><br/>` +
-          `<em>Click to open router card</em>`,
-      );
-    })
+    .on('mousemove', (evt, d) => tipShow(evt, barTipHtml(d)))
     .on('mouseleave', tipHide)
+    .on('focus', function (_evt, d) {
+      const r = (this as SVGRectElement).getBoundingClientRect();
+      tipShow({ clientX: r.right, clientY: r.top } as MouseEvent, barTipHtml(d));
+    })
+    .on('blur', tipHide)
+    .on('keydown', (evt: KeyboardEvent, d) => {
+      if (evt.key === 'Enter' || evt.key === ' ') {
+        evt.preventDefault();
+        onSelectClade(d.clade);
+      }
+    })
     .on('click', (_evt, d) => onSelectClade(d.clade));
+
+  bars.append('title').text((d) => `${d.label}: ${d.ie_count.toLocaleString()} IE (${d.ie_share_pct.toFixed(2)}%), ~${fmtLiving(d.est_living_ie)} living (1.0×)`);
 
   svg
     .selectAll('text.val')
@@ -217,7 +232,7 @@ export function renderComposition(
     .attr('class', 'val')
     .attr('x', (d) => x(valOf(d)) + 6)
     .attr('y', (d) => (y(d.clade) ?? 0) + y.bandwidth() / 2 + 4)
-    .style('font-size', '11px')
+    .style('font-size', narrow ? '10px' : '11px')
     .style('font-weight', '600')
     .style('fill', 'var(--ink-muted)')
     .text((d) =>
@@ -225,6 +240,8 @@ export function renderComposition(
         ? `${(d.ie_enrichment ?? 0).toFixed(2)}×`
         : mode === 'living'
           ? `~${fmtLiving(d.est_living_ie)}`
-          : `${d.ie_share_pct.toFixed(2)}% (${d.ie_count.toLocaleString()})`,
+          : narrow
+            ? `${d.ie_share_pct.toFixed(1)}% (${d.ie_count.toLocaleString()})`
+            : `${d.ie_share_pct.toFixed(2)}% (${d.ie_count.toLocaleString()})`,
     );
 }

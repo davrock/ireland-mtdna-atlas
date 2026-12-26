@@ -2,6 +2,7 @@ import * as d3 from 'd3';
 import { feature } from 'topojson-client';
 import countriesAtlas from 'world-atlas/countries-110m.json';
 import type { AncientSample, IrelandMtAtlasData } from '../types';
+import { copyText } from '../utils/atlasTools';
 import { discoverMtUrl, getAncientCitation, ISO_NUM_TO_COUNTRY, yfullMtUrl } from '../utils/editorialAtlas';
 import { downloadCsv, exportSvgWithCitation } from '../utils/researchExport';
 import { escapeHtml, type TipFn } from './composition';
@@ -9,6 +10,13 @@ import { escapeHtml, type TipFn } from './composition';
 export interface AncientMapController {
   redraw: () => void;
   focusSample: (code: string) => void;
+}
+
+export interface AncientMapCallbacks {
+  onSelectSample?: (code: string) => void;
+  onOpenClade?: (clade: string, ancestors?: string[]) => void;
+  onZoomTree?: (clade: string, ancestors?: string[]) => void;
+  onCompare?: (clade: string, ancestors?: string[]) => void;
 }
 
 const VIEW_PRESETS: Record<string, { center: [number, number]; scale: number }> = {
@@ -51,8 +59,11 @@ export async function initAncientMapModule(
   data: IrelandMtAtlasData,
   showTip: TipFn,
   hideTip: () => void,
-  onSelectSample?: (code: string) => void,
+  cbOrFn?: ((code: string) => void) | AncientMapCallbacks,
 ): Promise<AncientMapController> {
+  const callbacks: AncientMapCallbacks =
+    typeof cbOrFn === 'function' ? { onSelectSample: cbOrFn } : (cbOrFn ?? {});
+  const onSelectSample = callbacks.onSelectSample;
   const stage = document.getElementById('ancient-map-chart');
   const detailEl = document.getElementById('anc-detail');
   const tableEl = document.getElementById('anc-table');
@@ -216,6 +227,18 @@ export async function initAncientMapModule(
     });
   }
 
+  const allBurials = [...allGeo, ...allPend];
+  const lookupSet = new Set(data.lookup.map((c) => c.clade));
+
+  function nearestMappedClade(s: AncientSample): string {
+    if (lookupSet.has(s.haplogroup)) return s.haplogroup;
+    if (s.mrca && lookupSet.has(s.mrca)) return s.mrca;
+    for (let i = s.ancestors.length - 1; i >= 0; i--) {
+      if (lookupSet.has(s.ancestors[i])) return s.ancestors[i];
+    }
+    return s.mrca || s.group || 'L';
+  }
+
   function renderDetail(s: AncientSample | null): void {
     if (!detailEl) return;
     if (!s) {
@@ -225,14 +248,52 @@ export async function initAncientMapModule(
       return;
     }
     const cit = getAncientCitation(s);
-    const sexBadge = s.sex === 'F' ? '♀ Female' : s.sex === 'M' ? '♂ Male' : 'Sex unknown';
+    const sexBadge =
+      s.sex === 'F'
+        ? '<span class="badge-neutral sex-badge-f">♀ Female</span>'
+        : s.sex === 'M'
+          ? '<span class="badge-neutral sex-badge-m">♂ Male</span>'
+          : '<span class="badge-neutral">Sex unknown</span>';
+    const targetClade = nearestMappedClade(s);
+    const sameSite = s.site
+      ? allBurials.filter((x) => x.code !== s.code && x.site && x.site.toLowerCase() === s.site.toLowerCase())
+      : [];
+    const coburialScope = sameSite.length
+      ? `Other burials at ${s.site}`
+      : s.country
+        ? `Other burials in ${s.country}`
+        : '';
+    const coburials = (sameSite.length
+      ? sameSite
+      : s.country
+        ? allBurials.filter((x) => x.code !== s.code && x.country === s.country)
+        : []
+    ).slice(0, 6);
+
+    const coburialHtml = coburials.length
+      ? `<div class="anc-coburials">
+          <div class="mini-kicker" style="margin-bottom:0.35rem;">${escapeHtml(coburialScope)} (${coburials.length})</div>
+          <div class="anc-coburial-list">
+            ${coburials
+              .map((b) => {
+                const sx = b.sex === 'F' ? '♀ ' : b.sex === 'M' ? '♂ ' : '';
+                return `<button type="button" class="anc-coburial-chip" data-coburial="${escapeHtml(b.code)}"><i style="background:${escapeHtml(b.color)}"></i>${sx}${escapeHtml(b.name)} <span>${escapeHtml(b.haplogroup)}</span></button>`;
+              })
+              .join('')}
+          </div>
+        </div>`
+      : '';
+
     detailEl.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
         <div>
           <h3 style="margin:0;">${escapeHtml(s.name)}</h3>
           <div class="muted" style="font-size:0.78rem;"><code>${escapeHtml(s.code)}</code> &middot; ${escapeHtml(s.site || 'Site n.s.')}, ${escapeHtml(s.country)}</div>
         </div>
-        <span class="badge-neutral">${sexBadge}</span>
+        <div style="display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;justify-content:flex-end;">
+          ${sexBadge}
+          <button type="button" class="btn-secondary anc-copy-link" id="anc-copy-btn">Copy link</button>
+        </div>
       </div>
       <div class="lookup-metrics" style="margin:0.65rem 0;">
         <span>mtDNA: <strong style="font-family:var(--font-mono);color:${escapeHtml(s.color)};">${escapeHtml(s.haplogroup)}</strong></span>
@@ -241,11 +302,34 @@ export async function initAncientMapModule(
       </div>
       ${s.culture || s.time_period ? `<p class="small-note" style="margin:0 0 0.5rem;"><strong>Context:</strong> ${escapeHtml([s.culture, s.time_period].filter(Boolean).join(' · '))}</p>` : ''}
       <p class="small-note" style="margin:0 0 0.65rem;"><strong>Source:</strong> <a href="${escapeHtml(cit.doiUrl)}" target="_blank" rel="noopener">${escapeHtml(cit.citation)} &nearr;</a></p>
-      <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
-        <a class="btn-secondary" href="${escapeHtml(discoverMtUrl(s.mrca || s.haplogroup, 'ancient'))}" target="_blank" rel="noopener" style="padding:0.32rem 0.65rem;font-size:0.78rem;">Discover &nearr;</a>
-        <a class="btn-ghost" href="${escapeHtml(yfullMtUrl(s.mrca || s.haplogroup))}" target="_blank" rel="noopener" style="padding:0.32rem 0.65rem;font-size:0.78rem;">YFull MTree &nearr;</a>
+      <div class="anc-deep-links">
+        <div class="anc-deep-actions">
+          ${callbacks.onOpenClade ? `<button type="button" class="btn-secondary" data-anc-action="router">Open in Router</button>` : ''}
+          ${callbacks.onZoomTree ? `<button type="button" class="btn-secondary" data-anc-action="tree">View in Tree</button>` : ''}
+          ${callbacks.onCompare ? `<button type="button" class="btn-secondary" data-anc-action="compare">Compare MRCA</button>` : ''}
+          <a class="btn-secondary" href="${escapeHtml(discoverMtUrl(s.mrca || s.haplogroup, 'ancient'))}" target="_blank" rel="noopener">Discover &nearr;</a>
+          <a class="btn-ghost" href="${escapeHtml(yfullMtUrl(s.mrca || s.haplogroup))}" target="_blank" rel="noopener">YFull &nearr;</a>
+        </div>
+        ${coburialHtml}
       </div>
     `;
+    const copyLink = () => {
+      const url = `${window.location.origin}${window.location.pathname}?tab=ancient&sample=${encodeURIComponent(s.code)}`;
+      copyText(url, `Copied link to ${s.name}`).catch(() => {});
+    };
+    document.getElementById('anc-copy-btn')?.addEventListener('click', copyLink);
+    detailEl.querySelector('[data-anc-action="router"]')?.addEventListener('click', () => {
+      callbacks.onOpenClade?.(targetClade, s.ancestors);
+    });
+    detailEl.querySelector('[data-anc-action="tree"]')?.addEventListener('click', () => {
+      callbacks.onZoomTree?.(targetClade, s.ancestors);
+    });
+    detailEl.querySelector('[data-anc-action="compare"]')?.addEventListener('click', () => {
+      callbacks.onCompare?.(targetClade, s.ancestors);
+    });
+    detailEl.querySelectorAll<HTMLButtonElement>('[data-coburial]').forEach((btn) => {
+      btn.addEventListener('click', () => focusSample(btn.dataset.coburial!));
+    });
   }
 
   function renderTables(rows: AncientSample[]): void {
@@ -402,10 +486,34 @@ export async function initAncientMapModule(
   }
 
   function focusSample(code: string): void {
-    const hit = [...allGeo, ...allPend].find((x) => x.code === code);
+    const hit = [...allGeo, ...allPend].find((x) => x.code.toLowerCase() === code.toLowerCase());
     if (!hit) return;
-    pinnedCode = code;
-    onSelectSample?.(code);
+    if (slider && hit.year_mean !== null && hit.year_mean > Number(slider.value)) {
+      slider.value = String(Math.max(1600, Math.ceil(hit.year_mean / 200) * 200));
+    }
+    if (ieOnlyChk?.checked && hit.country !== 'Ireland' && hit.country !== 'Northern Ireland') {
+      ieOnlyChk.checked = false;
+    }
+    if (selectedGroup !== 'ALL' && hit.group !== selectedGroup) {
+      selectedGroup = 'ALL';
+      renderPills();
+    }
+    if (selectedCulture !== null) {
+      selectedCulture = null;
+      renderCultureGrid();
+    }
+    if (sexSel && sexSel.value !== 'all' && hit.sex !== sexSel.value) {
+      sexSel.value = 'all';
+    }
+    if (ydnaSel && ydnaSel.value !== 'all' && !matchesYdna(hit, ydnaSel.value)) {
+      ydnaSel.value = 'all';
+    }
+    if (searchText.trim()) {
+      searchText = '';
+      if (searchInput) searchInput.value = '';
+    }
+    pinnedCode = hit.code;
+    onSelectSample?.(hit.code);
     renderDetail(hit);
     redraw();
   }

@@ -117,78 +117,49 @@ html[data-theme="dusk"] .tier-bar .tier-bar-inner > span, html[data-theme="dusk"
   .cc-actions button, .cc-actions a { flex: 1 1 45%; }
 }
 
-/* Two-clade MRCA & Divergence Calculator (Milestone 4) */
+/* Two-clade MRCA & Divergence Calculator */
 .mrca-controls { margin-bottom: 1rem; }
-.mrca-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-bottom: 0.75rem; }
-.mrca-picker-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 0.65rem; align-items: end; }
-.mrca-picker { min-width: 0; }
-.mrca-picker .lookup-label { display: block; margin-bottom: 0.3rem; }
-.mrca-picker input[type="search"] { width: 100%; min-height: 40px; }
+.mrca-inputs-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 0.65rem; align-items: end; }
+.mrca-field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; font-size: 0.8rem; font-weight: 600; color: var(--ink-muted); }
+.mrca-field input[type="search"] { width: 100%; min-height: 40px; padding: 0.45rem 0.65rem; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--surface); color: var(--ink); font-size: 0.94rem; }
 .mrca-swap-btn { min-width: 44px; min-height: 40px; font-size: 1.05rem; justify-content: center; }
-.mrca-copy-col { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.mrca-copy-col button { min-height: 40px; white-space: nowrap; }
-.mrca-suggest { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.35rem; }
-.mrca-sug-btn span { color: var(--ink-faint); font-size: 0.76rem; }
-.mrca-hero { margin-bottom: 1rem; border-left: 4px solid var(--accent); }
-.mrca-hero-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.6rem; margin-bottom: 0.75rem; }
-.mrca-title { margin: 0.1rem 0 0; font-family: var(--font-serif); font-size: clamp(1.25rem, 2.2vw, 1.6rem); }
-.mrca-title a { color: var(--accent); text-decoration: none; }
-.mrca-title a:hover { text-decoration: underline; }
-.mrca-hero-badges { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.mrca-hero-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.65rem; margin-bottom: 0.85rem; }
-.mrca-metric { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 0.55rem 0.75rem; min-width: 0; }
-.mrca-metric-lbl { display: block; font-size: 0.74rem; color: var(--ink-faint); font-weight: 600; }
-.mrca-metric-val { display: block; font-size: 1.12rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; margin-top: 0.1rem; }
-.mrca-metric-sub { display: block; font-size: 0.76rem; color: var(--ink-muted); margin-top: 0.1rem; }
-.mrca-hero-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.mrca-hero-actions a, .mrca-hero-actions button { min-height: 38px; display: inline-flex; align-items: center; text-decoration: none; }
-.mrca-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
-.mrca-clade-card { min-width: 0; }
-.mrca-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
-.mrca-card-head h3 { margin: 0.1rem 0 0; font-size: 1.15rem; }
-.mrca-card-head h3 a { color: var(--accent); text-decoration: none; }
-.mrca-card-head h3 a:hover { text-decoration: underline; }
-.mrca-card-links { display: flex; gap: 0.35rem; flex-wrap: wrap; }
-.mrca-card-links a { min-height: 34px; padding: 0.25rem 0.6rem; font-size: 0.8rem; }
-.mrca-stat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; background: var(--surface-alt); border-radius: 8px; padding: 0.5rem 0.65rem; margin-bottom: 0.7rem; }
-.mrca-stat-row span { display: block; font-size: 0.72rem; color: var(--ink-faint); }
-.mrca-stat-row strong { display: block; font-size: 0.92rem; color: var(--ink); font-variant-numeric: tabular-nums; }
-.mrca-path-box { margin-top: 0.25rem; }
-.mrca-path { display: flex; flex-wrap: wrap; align-items: center; gap: 0.22rem; margin-top: 0.35rem; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.5; }
-.mrca-step, .mrca-step-root, .mrca-step-leaf { display: inline-block; padding: 0.12rem 0.4rem; border-radius: 5px; text-decoration: none; }
-.mrca-step { background: var(--surface-alt); color: var(--ink); border: 1px solid var(--border); }
-.mrca-step:hover { border-color: var(--accent); color: var(--accent); }
-.mrca-step-root { background: var(--surface-alt); color: var(--ink-muted); border: 1px solid var(--border-strong); font-weight: 700; }
-.mrca-step-leaf { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
-.mrca-sep { color: var(--ink-faint); }
-.mrca-burials { list-style: none; margin: 0; padding: 0; }
-.mrca-burials li { padding: 0.45rem 0; border-bottom: 1px solid var(--border); }
-.mrca-burials li:last-child { border-bottom: none; }
-.mrca-burial-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-.mrca-burial-btn { min-height: 30px; padding: 0.15rem 0.55rem; font-size: 0.78rem; }
-.mrca-burial-meta { font-size: 0.8rem; color: var(--ink-muted); margin-top: 0.12rem; }
-.mrca-geo-table th, .mrca-geo-table td { vertical-align: middle; }
-.mrca-geo-cell { min-width: 110px; }
-.mrca-bar-row { display: flex; align-items: center; gap: 0.45rem; }
-.mrca-bar-track { flex: 1 1 auto; height: 8px; background: var(--surface-alt); border-radius: 4px; overflow: hidden; }
-.mrca-bar-track i { display: block; height: 100%; border-radius: 4px; }
-.mrca-bar-num { font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.mrca-geo-sub { font-size: 0.72rem; color: var(--ink-faint); }
+.mrca-action-btns { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.mrca-action-btns button { min-height: 40px; white-space: nowrap; }
+.mrca-hero-card { margin-bottom: 1rem; border-left: 4px solid var(--accent); }
+.mrca-stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.65rem; margin-top: 0.75rem; }
+.mrca-stat-row > div { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.7rem; min-width: 0; }
+.mrca-stat-row .kpi-label { display: block; font-size: 0.72rem; color: var(--ink-faint); font-weight: 600; }
+.mrca-stat-row strong { display: block; font-size: 1rem; color: var(--ink); font-variant-numeric: tabular-nums; margin-top: 0.1rem; }
+.mrca-timeline { margin-top: 0.85rem; padding: 0.65rem 0.8rem; border-radius: 8px; background: var(--surface-alt); border: 1px solid var(--border); }
+.mrca-tl-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.45rem; }
+.mrca-tl-row { display: grid; grid-template-columns: minmax(4.5rem, auto) 1fr auto; align-items: center; gap: 0.55rem; margin-top: 0.32rem; font-size: 0.82rem; }
+.mrca-tl-lbl { white-space: nowrap; }
+.mrca-tl-track { display: flex; height: 10px; background: var(--border); border-radius: 999px; overflow: hidden; min-width: 60px; }
+.mrca-tl-shared { display: block; height: 100%; background: var(--ink-faint); opacity: 0.55; }
+.mrca-tl-branch { display: block; height: 100%; }
+.mrca-tl-meta { font-size: 0.76rem; color: var(--ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mrca-paths { margin-top: 0.85rem; }
+.mrca-chain { font-size: 0.82rem; line-height: 1.7; margin-top: 0.25rem; overflow-wrap: anywhere; }
+.mrca-step-btn { font-size: 0.82rem; }
+.mrca-links { margin-top: 0.85rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.mrca-links a, .mrca-links button { min-height: 36px; display: inline-flex; align-items: center; text-decoration: none; }
 
-@media (max-width: 860px) {
-  .mrca-hero-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 720px) {
-  .mrca-picker-row { grid-template-columns: 1fr; }
-  .mrca-swap-col, .mrca-copy-col { display: flex; }
-  .mrca-copy-col button { width: 100%; }
-  .mrca-cols { grid-template-columns: 1fr; }
+@media (max-width: 900px) {
+  .mrca-inputs-row { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .mrca-action-btns { grid-column: 1 / -1; }
   .mrca-stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (max-width: 720px) {
+  .mrca-inputs-row { grid-template-columns: 1fr; }
+  .mrca-swap-btn { width: 100%; }
+  .mrca-action-btns button { flex: 1 1 45%; }
+  .mrca-tl-row { grid-template-columns: auto 1fr; }
+  .mrca-tl-meta { grid-column: 1 / -1; }
+}
 
-/* Universal Instant Search & Ancient DNA Research Filters (Milestone 5) */
+/* Universal Instant Search & Ancient DNA Research Filters */
 .search-input-wrap { position: relative; display: flex; align-items: center; flex: 1 1 320px; max-width: 640px; width: 100%; }
-.suite-hero .search-input-wrap input[type="search"] { width: 100%; max-width: none; padding-right: 5.2rem; }
+.suite-hero .search-input-wrap input[type="search"] { width: 100%; max-width: none; padding-right: 3.4rem; }
 .search-kbd-hint { position: absolute; right: 0.7rem; display: inline-flex; align-items: center; gap: 0.25rem; pointer-events: none; transition: opacity 0.12s ease; }
 .search-input-wrap input:not(:placeholder-shown) + .search-kbd-hint { opacity: 0; }
 .search-kbd-hint kbd, .usearch-foot kbd {
@@ -196,8 +167,9 @@ html[data-theme="dusk"] .tier-bar .tier-bar-inner > span, html[data-theme="dusk"
   border-radius: 5px; border: 1px solid var(--border-strong); background: var(--surface-alt); color: var(--ink-muted);
 }
 .usearch-box {
+  max-width: 640px;
   background: var(--surface); border: 1px solid var(--border-strong); border-radius: 11px;
-  overflow: hidden; margin-bottom: 0.85rem; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  overflow: hidden; margin-top: 0.45rem; margin-bottom: 0.75rem; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
 }
 html[data-theme="dusk"] .usearch-box { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
 .usearch-group + .usearch-group { border-top: 1px solid var(--border); }

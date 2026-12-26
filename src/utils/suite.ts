@@ -10,10 +10,12 @@ import {
   looksLikeHaplogroup,
   matchClades,
   matchUniversalSearch,
+  MAX_VIA,
   type AtlasId,
   type LineageSample,
   type UniversalSearchBurial,
   type UniversalSearchCountry,
+  type UniversalSearchVariant,
 } from './lineage';
 
 const ATLASES: { id: AtlasId; slug: string; short: string }[] = [
@@ -33,15 +35,19 @@ export function year(y: number | null | undefined): string {
 
 let navCurrent: AtlasId = 'mtdna-world';
 
-export function setSuiteClade(_clade: string | null, _path: string[] = []): void {
+export function setSuiteClade(clade: string | null, path: string[] = []): void {
   const box = document.querySelector('.tier-crumbs');
   if (!box) return;
+  const ancestorsAboveClade = clade
+    ? [...path].filter((p) => p !== clade).reverse().slice(0, MAX_VIA)
+    : [];
+  const qs = clade ? buildQuery(null, clade, ancestorsAboveClade) : '';
   box.innerHTML =
     '<span class="suite-label">mtDNA Atlas</span>' +
     ATLASES.map((a) =>
       a.id === navCurrent
         ? `<span class="tier-current" aria-current="page">${a.short}</span>`
-        : `<a class="tier-link" href="https://davrock.github.io/${a.slug}/">${a.short}</a>`,
+        : `<a class="tier-link" href="https://davrock.github.io/${a.slug}/${esc(qs)}">${a.short}</a>`,
     ).join('') +
     '<span class="suite-label" style="margin-left:0.65rem;opacity:0.75;">|</span>' +
     '<a class="tier-link" href="https://davrock.github.io/ydna-world-atlas/" target="_blank" rel="noopener">Y-DNA Suite &nearr;</a>';
@@ -64,7 +70,7 @@ export interface CladeCardModel {
   extraStat?: { value: string; label: string };
   path: string[];
   nearest?: { shared: string; samples: LineageSample[]; total: number } | null;
-  countries: { of: string; rows: { country: string; pct: number; count: number }[] } | null;
+  countries: { of: string; rows: { country: string; pct: number; count: number; living?: number | null }[] } | null;
   actions: { label: string; run: () => void }[];
 }
 
@@ -113,7 +119,7 @@ function cardHtml(m: CladeCardModel, note: string, hasCompare: boolean): string 
         </section>
         ${m.countries && m.countries.rows.length ? `<section>
           <h3>Most common in <span class="cc-muted">(${esc(m.countries.of)} tested share)</span></h3>
-          <ul class="cc-bars">${m.countries.rows.slice(0, 6).map((r) => `<li><span>${esc(r.country)}</span><span class="cc-bar"><i style="width:${Math.max(2, (r.pct / maxPct) * 100)}%"></i></span><b>${r.pct >= 1 ? r.pct.toFixed(1) : r.pct.toFixed(2)}%</b></li>`).join('')}</ul>
+          <ul class="cc-bars">${m.countries.rows.slice(0, 6).map((r) => `<li${r.living ? ` title="${esc(r.country)}: ~${r.living.toLocaleString()} est. living carriers (1.0× full national population)"` : ''}><span>${esc(r.country)}</span><span class="cc-bar"><i style="width:${Math.max(2, (r.pct / maxPct) * 100)}%"></i></span><b>${r.pct >= 1 ? r.pct.toFixed(1) : r.pct.toFixed(2)}%</b></li>`).join('')}</ul>
         </section>` : ''}
       </div>
       <footer class="cc-actions">
@@ -137,67 +143,105 @@ export interface CladeSearchOptions<T extends { clade: string }> {
   surprise: string[];
   getBurials?: () => UniversalSearchBurial[];
   getCountries?: () => UniversalSearchCountry[];
+  getVariants?: () => UniversalSearchVariant[];
   onSelectBurial?: (code: string) => void;
   onSelectCountry?: (country: UniversalSearchCountry) => void;
   onCompare?: (clade: string) => void;
+  onClose?: () => void;
 }
 
 export interface CladeSearch {
   open: (clade: string, note?: string, push?: boolean) => boolean;
   openFromUrl: (clade: string, via: string[]) => boolean;
   close: () => void;
+  refresh: () => void;
+  getActiveClade: () => string | null;
 }
 
 export function initCladeSearch<T extends { clade: string }>(opts: CladeSearchOptions<T>): CladeSearch {
   const input = document.getElementById('atlas-lookup-input') as HTMLInputElement | null;
   const out = document.getElementById('atlas-lookup-results');
-  if (!input || !out) return { open: () => false, openFromUrl: () => false, close: () => {} };
+  if (!input || !out) {
+    return { open: () => false, openFromUrl: () => false, close: () => {}, refresh: () => {}, getActiveClade: () => null };
+  }
+
+  let wrap = input.closest('.search-input-wrap') as HTMLElement | null;
+  if (!wrap && input.parentElement) {
+    wrap = document.createElement('div');
+    wrap.className = 'search-input-wrap';
+    input.parentElement.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const hint = document.createElement('span');
+    hint.className = 'search-kbd-hint';
+    hint.setAttribute('aria-hidden', 'true');
+    hint.innerHTML = '<kbd>/</kbd>';
+    wrap.appendChild(hint);
+  }
 
   const hero = input.closest('.suite-hero') as HTMLElement | null;
   let sugg = hero?.querySelector('.usearch-box') as HTMLElement | null;
   if (hero && !sugg) {
     sugg = document.createElement('div');
+    sugg.id = 'usearch-listbox';
     sugg.className = 'usearch-box';
     sugg.setAttribute('role', 'listbox');
     sugg.hidden = true;
-    input.after(sugg);
+    (wrap ?? input).after(sugg);
+  } else if (sugg && !sugg.id) {
+    sugg.id = 'usearch-listbox';
   }
-  const hasUniversal = Boolean(opts.getBurials || opts.getCountries);
-  if (hasUniversal) input.placeholder = 'Search haplogroups (H1, U5b1d1a5, K1a), burials (Killuragh), or countries...';
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-controls', 'usearch-listbox');
+  input.setAttribute('aria-expanded', 'false');
+
+  const hasUniversal = Boolean(opts.getBurials || opts.getCountries || opts.getVariants);
+  if (hasUniversal) {
+    input.placeholder = 'Search clades (H1, U5b1d1a5), mutations (T742C), burials, countries…';
+  }
 
   let lastFocus: HTMLElement | null = null;
   let currentClade: string | null = null;
+  let currentNote = '';
+  let activeIdx = -1;
 
   const setExpanded = (v: boolean) => input.setAttribute('aria-expanded', String(v));
+  const clearActiveOpt = () => {
+    activeIdx = -1;
+    input.removeAttribute('aria-activedescendant');
+  };
   const hideSugg = () => {
     if (sugg) {
       sugg.hidden = true;
       sugg.innerHTML = '';
     }
+    clearActiveOpt();
     setExpanded(false);
   };
 
-  function close() {
-    out!.hidden = true;
-    out!.innerHTML = '';
-    currentClade = null;
-    setSuiteClade(null);
-    syncUrlState(null, null);
-    lastFocus?.focus();
-    lastFocus = null;
+  function setActiveIndex(idx: number) {
+    if (!sugg) return;
+    const optsEls = Array.from(sugg.querySelectorAll<HTMLButtonElement>('.usearch-opt'));
+    if (!optsEls.length) {
+      clearActiveOpt();
+      return;
+    }
+    const next = ((idx % optsEls.length) + optsEls.length) % optsEls.length;
+    activeIdx = next;
+    optsEls.forEach((el, i) => {
+      const sel = i === next;
+      el.setAttribute('aria-selected', sel ? 'true' : 'false');
+      if (sel) {
+        input!.setAttribute('aria-activedescendant', el.id);
+        el.scrollIntoView({ block: 'nearest' });
+      }
+    });
   }
 
-  function showCard(clade: string, note = '', push = false): boolean {
-    const m = opts.model(clade);
-    if (!m) return false;
-    lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    currentClade = m.clade;
-    input!.value = m.clade;
-    hideSugg();
+  function renderCard(m: CladeCardModel, note: string) {
     out!.innerHTML = cardHtml(m, note, Boolean(opts.onCompare));
     out!.hidden = false;
     setSuiteClade(m.clade, m.path);
-    syncUrlState(null, m.clade);
     out!.querySelector('[data-cc="close"]')?.addEventListener('click', close);
     out!.querySelector('[data-cc="compare"]')?.addEventListener('click', () => opts.onCompare?.(m.clade));
     out!.querySelector('[data-cc="copy"]')?.addEventListener('click', () => {
@@ -205,8 +249,40 @@ export function initCladeSearch<T extends { clade: string }>(opts: CladeSearchOp
       copyText(url, `Copied link to ${m.clade}`).catch(() => showToast('Could not copy link'));
     });
     m.actions.forEach((a, i) => out!.querySelector(`[data-cc="a${i}"]`)?.addEventListener('click', a.run));
+  }
+
+  function close() {
+    out!.hidden = true;
+    out!.innerHTML = '';
+    currentClade = null;
+    currentNote = '';
+    setSuiteClade(null);
+    const curTab = new URLSearchParams(window.location.search).get('tab');
+    syncUrlState(curTab, null);
+    opts.onClose?.();
+    lastFocus?.focus();
+    lastFocus = null;
+  }
+
+  function showCard(clade: string, note = '', _push = false): boolean {
+    const m = opts.model(clade);
+    if (!m) return false;
+    lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    currentClade = m.clade;
+    currentNote = note;
+    input!.value = m.clade;
+    hideSugg();
+    renderCard(m, note);
+    const curTab = new URLSearchParams(window.location.search).get('tab');
+    syncUrlState(curTab, m.clade);
     (out!.querySelector('#cc-title') as HTMLElement | null)?.focus({ preventScroll: true });
     return true;
+  }
+
+  function refresh() {
+    if (!currentClade || out!.hidden) return;
+    const m = opts.model(currentClade);
+    if (m) renderCard(m, currentNote);
   }
 
   function open(clade: string, note = '', push = false): boolean {
@@ -230,40 +306,60 @@ export function initCladeSearch<T extends { clade: string }>(opts: CladeSearchOp
       opts.getBurials?.() ?? [],
       opts.getCountries?.() ?? [],
       resolveMtdnaAlias,
+      opts.getVariants?.() ?? [],
     );
-    const items: string[] = [];
+    const groups: string[] = [];
+    let optSeq = 0;
+    const nextOptId = () => `usearch-opt-${optSeq++}`;
+
     if (res.clades.length) {
-      items.push('<div class="usearch-group">mtDNA Haplogroups</div>');
-      for (const c of res.clades) {
-        items.push(`<button type="button" class="usearch-item" role="option" data-kind="clade" data-val="${esc(c.clade)}"><span><code>${esc(c.clade)}</code></span><span class="usearch-meta">${opts.testersOf(c).toLocaleString()} testers</span></button>`);
-      }
+      const rows = res.clades.map((c) =>
+        `<button type="button" id="${nextOptId()}" class="usearch-opt" role="option" aria-selected="false" data-kind="clade" data-val="${esc(c.clade)}"><span class="usearch-main"><code>${esc(c.clade)}</code></span><span class="usearch-meta">${opts.testersOf(c).toLocaleString()} testers</span></button>`,
+      ).join('');
+      groups.push(`<div class="usearch-group"><div class="usearch-cat">mtDNA Haplogroups</div>${rows}</div>`);
+    }
+    if (res.variants.length) {
+      const rows = res.variants.map((v) => {
+        const isBack = v.variant.includes('!');
+        const isFast = v.rate_class.toLowerCase() === 'fast' || isBack;
+        const badge = isFast
+          ? `<span class="badge-warn">${isBack ? 'Back-mutation !' : 'Fast'} (${esc(v.region)})</span>`
+          : `<span class="badge-neutral">${esc(v.region)} &middot; ${esc(v.rate_class)}</span>`;
+        const note = `Matched defining mutation <code>${esc(v.variant)}</code> (${esc(v.region)} &middot; ${esc(v.rate_class)}${isBack ? ' &mdash; recurrent back-mutation' : ''}) on <b>${esc(v.clade)}</b>.`;
+        return `<button type="button" id="${nextOptId()}" class="usearch-opt" role="option" aria-selected="false" data-kind="variant" data-val="${esc(v.clade)}" data-note="${esc(note)}"><span class="usearch-main"><code>${esc(v.variant)}</code> &rarr; <strong><code>${esc(v.clade)}</code></strong> ${badge}</span><span class="usearch-meta">${v.testers.toLocaleString()} testers</span></button>`;
+      }).join('');
+      groups.push(`<div class="usearch-group"><div class="usearch-cat">Mutations</div>${rows}</div>`);
     }
     if (res.burials.length) {
-      items.push('<div class="usearch-group">Ancient Burials</div>');
-      for (const b of res.burials) {
+      const rows = res.burials.map((b) => {
         const sx = b.sex === 'F' ? '♀ ' : b.sex === 'M' ? '♂ ' : '';
-        items.push(`<button type="button" class="usearch-item" role="option" data-kind="burial" data-val="${esc(b.code)}"><span>${sx}<strong>${esc(b.name)}</strong> <code>${esc(b.haplogroup)}</code></span><span class="usearch-meta">${year(b.year_mean)}${b.country ? ` · ${esc(b.country)}` : ''}</span></button>`);
-      }
+        return `<button type="button" id="${nextOptId()}" class="usearch-opt" role="option" aria-selected="false" data-kind="burial" data-val="${esc(b.code)}"><span class="usearch-main">${sx}<strong>${esc(b.name)}</strong> <code>${esc(b.haplogroup)}</code></span><span class="usearch-meta">${year(b.year_mean)}${b.country ? ` &middot; ${esc(b.country)}` : ''}</span></button>`;
+      }).join('');
+      groups.push(`<div class="usearch-group"><div class="usearch-cat">Ancient Burials</div>${rows}</div>`);
     }
     if (res.countries.length) {
-      items.push('<div class="usearch-group">Countries</div>');
-      for (const c of res.countries) {
-        items.push(`<button type="button" class="usearch-item" role="option" data-kind="country" data-val="${esc(c.country)}"><span><strong>${esc(c.country)}</strong></span><span class="usearch-meta">${c.testers ? `${c.testers.toLocaleString()} kits` : ''}</span></button>`);
-      }
+      const rows = res.countries.map((c) =>
+        `<button type="button" id="${nextOptId()}" class="usearch-opt" role="option" aria-selected="false" data-kind="country" data-val="${esc(c.country)}"><span class="usearch-main"><strong>${esc(c.country)}</strong></span><span class="usearch-meta">${c.testers ? `${c.testers.toLocaleString()} kits` : ''}</span></button>`,
+      ).join('');
+      groups.push(`<div class="usearch-group"><div class="usearch-cat">Countries</div>${rows}</div>`);
     }
-    if (!items.length) {
-      sugg.innerHTML = `<div class="usearch-empty">No match for "${esc(q)}". ${esc(opts.scope)}</div>`;
+
+    if (!groups.length) {
+      sugg.innerHTML = `<div class="usearch-foot">No match for "${esc(q)}". ${esc(opts.scope)}</div>`;
     } else {
-      sugg.innerHTML = items.join('');
+      sugg.innerHTML = `${groups.join('')}<div class="usearch-foot"><kbd>&uarr;</kbd><kbd>&darr;</kbd> navigate &middot; <kbd>Enter</kbd> open &middot; <kbd>Esc</kbd> close</div>`;
     }
+    clearActiveOpt();
     sugg.hidden = false;
     setExpanded(true);
-    sugg.querySelectorAll<HTMLButtonElement>('.usearch-item').forEach((btn) => {
+    sugg.querySelectorAll<HTMLButtonElement>('.usearch-opt').forEach((btn) => {
       btn.addEventListener('click', () => {
         const kind = btn.dataset.kind;
         const val = btn.dataset.val || '';
+        const note = btn.dataset.note || '';
         hideSugg();
         if (kind === 'clade') showCard(val, '', true);
+        else if (kind === 'variant') showCard(val, note, true);
         else if (kind === 'burial') opts.onSelectBurial?.(val);
         else if (kind === 'country') {
           const hit = (opts.getCountries?.() ?? []).find((x) => x.country === val);
@@ -275,13 +371,33 @@ export function initCladeSearch<T extends { clade: string }>(opts: CladeSearchOp
 
   input.addEventListener('input', () => renderSuggestions(input.value));
   input.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape') {
-      if (sugg && !sugg.hidden) hideSugg();
-      else if (currentClade) close();
+    const isOpen = Boolean(sugg && !sugg.hidden);
+    if (ev.key === 'ArrowDown') {
+      if (!isOpen && input.value.trim()) renderSuggestions(input.value);
+      if (sugg && !sugg.hidden) {
+        ev.preventDefault();
+        setActiveIndex(activeIdx + 1);
+      }
+    } else if (ev.key === 'ArrowUp') {
+      if (isOpen) {
+        ev.preventDefault();
+        setActiveIndex(activeIdx <= 0 ? -1 : activeIdx - 1);
+      }
+    } else if (ev.key === 'Escape') {
+      if (isOpen) {
+        ev.preventDefault();
+        hideSugg();
+      } else if (currentClade) {
+        ev.preventDefault();
+        close();
+      }
     } else if (ev.key === 'Enter') {
       ev.preventDefault();
-      const first = sugg?.querySelector<HTMLButtonElement>('.usearch-item');
-      if (first) { first.click(); return; }
+      if (isOpen) {
+        const optsEls = Array.from(sugg!.querySelectorAll<HTMLButtonElement>('.usearch-opt'));
+        const chosen = (activeIdx >= 0 ? optsEls[activeIdx] : optsEls[0]) ?? null;
+        if (chosen) { chosen.click(); return; }
+      }
       const raw = input.value.trim();
       if (!raw) return;
       const aliased = resolveMtdnaAlias(raw);
@@ -308,6 +424,11 @@ export function initCladeSearch<T extends { clade: string }>(opts: CladeSearchOp
     if (pick) showCard(pick, '', true);
   });
   document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && currentClade && (!sugg || sugg.hidden)) {
+      const glossary = document.getElementById('glossary-panel');
+      if (!glossary || glossary.hidden) close();
+      return;
+    }
     if ((ev.key === '/' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement?.tagName || ''))) || ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k')) {
       ev.preventDefault();
       input.focus();
@@ -315,5 +436,5 @@ export function initCladeSearch<T extends { clade: string }>(opts: CladeSearchOp
     }
   });
 
-  return { open, openFromUrl, close };
+  return { open, openFromUrl, close, refresh, getActiveClade: () => currentClade };
 }

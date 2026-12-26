@@ -63,10 +63,11 @@ async function renderPoster() {
     .attr('stroke-width', 0.5);
 
   // Panel C: Composition bars
+  const fmtLiving = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2)}M` : `${Math.round(n / 1_000).toLocaleString()}k`);
   const maxPct = d3.max(data.composition.top_summary, (c) => c.ie_share_pct) || 1;
   document.getElementById('p-clades')!.innerHTML = data.composition.top_summary
     .map(
-      (c) => `<div class="bar-row"><span class="bar-lbl">${c.clade}</span><span class="bar-track"><div class="bar-fill" style="width:${Math.max(2, (c.ie_share_pct / maxPct) * 100)}%;background:${c.color};"></div></span><span class="bar-val">${c.ie_share_pct.toFixed(1)}%</span></div>`,
+      (c) => `<div class="bar-row"><span class="bar-lbl">${c.clade}</span><span class="bar-track"><div class="bar-fill" style="width:${Math.max(2, (c.ie_share_pct / maxPct) * 100)}%;background:${c.color};"></div></span><span class="bar-val">${c.ie_share_pct.toFixed(1)}% · ~${fmtLiving(c.est_living_ie)}</span></div>`,
     )
     .join('');
 

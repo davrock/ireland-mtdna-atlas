@@ -8,6 +8,7 @@ export function renderHeatmap(
   onSelectClade: (clade: string) => void,
   tipShow: TipFn = showTip,
   tipHide: () => void = hideTip,
+  activeClade: string | null = null,
 ): void {
   const container = document.getElementById('heatmap-chart');
   const badgeEl = document.getElementById('heatmap-mode-badge');
@@ -31,12 +32,13 @@ export function renderHeatmap(
   }
 
   const headCells = countries
-    .map((ctry) => `<th class="${ctry === 'Ireland' ? 'is-ireland-col' : ''}">${escapeHtml(ctry)}</th>`)
+    .map((ctry) => `<th scope="col" class="${ctry === 'Ireland' ? 'is-ireland-col' : ''}">${escapeHtml(ctry)}</th>`)
     .join('');
 
   const bodyRows = clades
     .map((cl) => {
       const maxP = rowMax.get(cl) || 1;
+      const isRowActive = activeClade !== null && cl.toLowerCase() === activeClade.toLowerCase();
       const tds = countries
         .map((ctry) => {
           const cell = cellMap.get(`${cl}__${ctry}`);
@@ -72,34 +74,43 @@ export function renderHeatmap(
           }
 
           const ieCls = ctry === 'Ireland' ? ' class="ie-heatmap-ie-col"' : '';
-          return `<td${ieCls} data-clade="${escapeHtml(cl)}" data-country="${escapeHtml(ctry)}" style="background:${bg};color:var(--ink);font-weight:${fw};cursor:pointer;">${label}</td>`;
+          const titleTxt = `${cl} in ${ctry}: ${cell.prevalence_pct.toFixed(2)}% (${cell.count.toLocaleString()}/${(cell.denominator ?? 0).toLocaleString()})${cell.ratio_vs_ie !== null ? ` · ${cell.ratio_vs_ie.toFixed(2)}× IE` : ''}`;
+          return `<td${ieCls} tabindex="0" role="button" title="${escapeHtml(titleTxt)}" aria-label="${escapeHtml(titleTxt)}" data-clade="${escapeHtml(cl)}" data-country="${escapeHtml(ctry)}" style="background:${bg};color:var(--ink);font-weight:${fw};cursor:pointer;">${label}</td>`;
         })
         .join('');
 
-      return `<tr><th data-clade="${escapeHtml(cl)}" style="cursor:pointer;font-family:var(--font-mono);" title="Open ${escapeHtml(cl)} in Subclade Router">${escapeHtml(cl)}</th>${tds}</tr>`;
+      return `<tr class="${isRowActive ? 'heatmap-row-active' : ''}" data-row-clade="${escapeHtml(cl)}"><th scope="row" tabindex="0" role="button" data-clade="${escapeHtml(cl)}" style="cursor:pointer;font-family:var(--font-mono);" title="Open ${escapeHtml(cl)} in Subclade Router">${escapeHtml(cl)}</th>${tds}</tr>`;
     })
     .join('');
 
-  container.innerHTML = `<table class="heatmap-table"><thead><tr><th>Clade</th>${headCells}</tr></thead><tbody>${bodyRows}</tbody></table>`;
+  container.innerHTML = `<table class="heatmap-table"><thead><tr><th scope="col">Clade</th>${headCells}</tr></thead><tbody>${bodyRows}</tbody></table>`;
 
   container.querySelectorAll<HTMLElement>('[data-clade]').forEach((el) => {
     const cl = el.dataset.clade!;
     el.addEventListener('click', () => onSelectClade(cl));
+    el.addEventListener('keydown', (ev: KeyboardEvent) => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        onSelectClade(cl);
+      }
+    });
   });
 
   container.querySelectorAll<HTMLTableCellElement>('td[data-clade][data-country]').forEach((td) => {
     const cell = cellMap.get(`${td.dataset.clade}__${td.dataset.country}`);
     if (!cell) return;
-    td.addEventListener('mousemove', (evt) => {
-      tipShow(
-        evt,
-        `<strong>${escapeHtml(cell.clade)} &middot; ${escapeHtml(cell.country)}</strong><br/>` +
-          `Testers: <b>${cell.count.toLocaleString()}</b> / ${(cell.denominator ?? 0).toLocaleString()}<br/>` +
-          `Prevalence: <b>${cell.prevalence_pct.toFixed(3)}%</b><br/>` +
-          `95% CI: ${cell.ci95_low ?? '—'}% – ${cell.ci95_high ?? '—'}%<br/>` +
-          `Ratio vs. Ireland: <b>${cell.ratio_vs_ie !== null ? `${cell.ratio_vs_ie.toFixed(2)}×` : '—'}</b>`,
-      );
-    });
+    const html =
+      `<strong>${escapeHtml(cell.clade)} &middot; ${escapeHtml(cell.country)}</strong><br/>` +
+      `Testers: <b>${cell.count.toLocaleString()}</b> / ${(cell.denominator ?? 0).toLocaleString()}<br/>` +
+      `Prevalence: <b>${cell.prevalence_pct.toFixed(3)}%</b><br/>` +
+      `95% CI: ${cell.ci95_low ?? '—'}% – ${cell.ci95_high ?? '—'}%<br/>` +
+      `Ratio vs. Ireland: <b>${cell.ratio_vs_ie !== null ? `${cell.ratio_vs_ie.toFixed(2)}×` : '—'}</b>`;
+    td.addEventListener('mousemove', (evt) => tipShow(evt, html));
     td.addEventListener('mouseleave', tipHide);
+    td.addEventListener('focus', () => {
+      const r = td.getBoundingClientRect();
+      tipShow({ clientX: r.right, clientY: r.top } as MouseEvent, html);
+    });
+    td.addEventListener('blur', tipHide);
   });
 }

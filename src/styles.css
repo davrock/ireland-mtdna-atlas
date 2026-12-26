@@ -3131,6 +3131,11 @@ html[data-theme="dusk"] .badge-warn { background: #450a0a; color: #fca5a5; borde
 }
 
 /* ── Ireland mtDNA Atlas Specific Styles ───────────────────────────────── */
+:root {
+  --accent: #0f766e;
+  --accent-hover: #115e59;
+  --accent-soft: #ecfdf5;
+}
 .btn-primary:hover { background: #115e59; }
 
 .ie-stacked-wrap { margin-bottom: 1rem; }
@@ -3255,6 +3260,44 @@ html[data-theme="dusk"] .badge-warn { background: #450a0a; color: #fca5a5; borde
   border-left: 2px solid var(--accent) !important;
   border-right: 2px solid var(--accent) !important;
 }
+.heatmap-table tr.heatmap-row-active th[scope="row"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.heatmap-table tr.heatmap-row-active td {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent) 45%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.era-chip, .culture-card, .site-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.14rem;
+  padding: 0.48rem 0.65rem;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+  min-height: 44px;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.era-chip:hover, .culture-card:hover, .site-chip:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.culture-card.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+.era-chip span, .culture-card span, .site-chip span {
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+}
 
 .act-pill {
   display: flex;
@@ -3340,14 +3383,69 @@ html[data-theme="dusk"] .badge-warn { background: #450a0a; color: #fca5a5; borde
 
 html[data-theme="dusk"] {
   --accent: #2dd4bf;
+  --accent-hover: #5eead4;
   --accent-soft: rgba(45, 212, 191, 0.14);
 }
 html[data-theme="dusk"] .btn-primary {
-  background: #0f766e;
-  color: #f8fafc;
+  background: #0f766e !important;
+  border-color: #0f766e !important;
+  color: #f8fafc !important;
+}
+html[data-theme="dusk"] .btn-primary:hover {
+  background: #115e59 !important;
 }
 html[data-theme="dusk"] .ie-pill.active {
   background: #0f766e;
   border-color: #2dd4bf;
   color: #f8fafc;
+}
+html[data-theme="dusk"] .seg-btn.active {
+  background: #0f766e !important;
+  color: #f8fafc !important;
+}
+html[data-theme="dusk"] .method-banner {
+  background: #1a272a;
+  border-color: #264846;
+  color: #cbd5e1;
+}
+html[data-theme="dusk"] .site-header.editorial-header .kpi-card {
+  border-right-color: var(--border);
+}
+html[data-theme="dusk"] .site-header.editorial-header .kpi-val {
+  color: var(--ink);
+}
+html[data-theme="dusk"] .site-header.editorial-header .kpi-label,
+html[data-theme="dusk"] .site-header.editorial-header .kpi-sub {
+  color: var(--ink-muted);
+}
+html[data-theme="dusk"] .act-pill.active {
+  background: rgba(45, 212, 191, 0.14);
+  color: #f8fafc;
+}
+html[data-theme="dusk"] .act-pill.active .act-range {
+  color: #cbd5e1;
+}
+html[data-theme="dusk"] .heatmap-table tr.heatmap-row-active th[scope="row"] {
+  background: rgba(45, 212, 191, 0.16);
+  color: #2dd4bf;
+}
+html[data-theme="dusk"] .era-chip,
+html[data-theme="dusk"] .culture-card,
+html[data-theme="dusk"] .site-chip,
+html[data-theme="dusk"] .ie-proj-card {
+  background: var(--surface-alt);
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+html[data-theme="dusk"] .culture-card.active {
+  background: rgba(45, 212, 191, 0.16);
+  border-color: #2dd4bf;
+}
+html[data-theme="dusk"] .var-hit-row {
+  border-bottom-color: var(--border);
+}
+html[data-theme="dusk"] .badge-warn {
+  background: #3b1919;
+  color: #fca5a5;
+  border-color: #7f1d1d;
 }

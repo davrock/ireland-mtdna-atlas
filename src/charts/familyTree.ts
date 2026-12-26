@@ -1,13 +1,13 @@
 import * as d3 from 'd3';
 import type { IrelandMtAtlasData, LookupClade } from '../types';
 import { discoverMtUrl, yfullMtUrl } from '../utils/editorialAtlas';
-import { cladeSlug } from '../utils/lineage';
+import { cladeSlug, normalizeVariantToken } from '../utils/lineage';
 import { escapeHtml, type TipFn } from './composition';
 
 type ColorMode = 'branch' | 'era' | 'bottleneck';
 
 export interface FamilyTreeController {
-  zoomToClade: (clade: string) => void;
+  zoomToClade: (clade: string) => boolean;
   redraw: () => void;
 }
 
@@ -77,7 +77,7 @@ export function initFamilyTreeModule(
   const detailEl = document.getElementById('tree-detail');
   const scatterEl = document.getElementById('tree-scatter');
   const quickZoomEl = document.getElementById('tree-quick-zoom');
-  if (!sunburstEl || !breadcrumbEl || !detailEl) return { zoomToClade: () => {}, redraw: () => {} };
+  if (!sunburstEl || !breadcrumbEl || !detailEl) return { zoomToClade: () => false, redraw: () => {} };
 
   const byClade = new Map(data.lookup.map((c) => [c.clade, c]));
   const totalIe = Math.max(1, data.meta.ie_total_testers);
@@ -402,28 +402,33 @@ export function initFamilyTreeModule(
     if (!input || !out) return;
 
     function runLookup(raw: string): void {
-      const q = raw.trim().toUpperCase();
-      if (!q) {
-        out!.innerHTML = '<p class="small-note" style="margin:0;">Enter a mutation above or click a quick chip to check coding stability and recurrence risk across all indexed Irish Mitotree clades.</p>';
+      const qRaw = raw.trim().toUpperCase();
+      const qNorm = normalizeVariantToken(raw);
+      if (!qRaw && !qNorm) {
+        out!.innerHTML = '<p class="small-note" style="margin:0;">Enter a mutation above or click a quick chip to check coding stability, fast HVR1/HVR2 recurrence, and back-mutations (<code>!</code>/<code>!!</code>) across all indexed Irish Mitotree clades.</p>';
         return;
       }
-      const hits: { clade: string; ie_count: number; v: LookupClade['own_variants'][number] }[] = [];
+      const hits: { clade: string; ie_count: number; v: LookupClade['own_variants'][number]; exact: boolean }[] = [];
       for (const c of data.lookup) {
         for (const v of c.own_variants) {
-          if (v.name.toUpperCase().includes(q)) {
-            hits.push({ clade: c.clade, ie_count: c.ie_count, v });
+          const vn = normalizeVariantToken(v.name);
+          if ((qNorm && vn.includes(qNorm)) || v.name.toUpperCase().includes(qRaw)) {
+            hits.push({ clade: c.clade, ie_count: c.ie_count, v, exact: vn === qNorm });
           }
         }
       }
-      hits.sort((a, b) => b.ie_count - a.ie_count);
+      hits.sort((a, b) => (a.exact === b.exact ? 0 : a.exact ? -1 : 1) || b.ie_count - a.ie_count);
       if (!hits.length) {
-        out!.innerHTML = `<p class="small-note" style="margin:0;">No defining mutation matching <code>${escapeHtml(q)}</code> found in the loaded Irish clade set. Try <code>T742C</code>, <code>C16270T</code>, <code>G16129A</code>, or <code>T16311C</code>.</p>`;
+        out!.innerHTML = `<p class="small-note" style="margin:0;">No defining mutation matching <code>${escapeHtml(qRaw)}</code> found in the loaded Irish clade set. Try <code>T742C</code>, <code>C16270T</code>, <code>G16129A</code>, or <code>T16311C</code>.</p>`;
         return;
       }
       out!.innerHTML = hits
         .slice(0, 12)
         .map((h) => {
-          const isFast = h.v.rate_class.toLowerCase() === 'fast' || h.v.region.toLowerCase().startsWith('hvr');
+          const isBack = h.v.name.includes('!');
+          const isDoubleBack = h.v.name.includes('!!');
+          const isFast = h.v.rate_class.toLowerCase() === 'fast' || h.v.region.toLowerCase().startsWith('hvr') || isBack;
+          const warnLabel = isDoubleBack ? '⚠ Double back-mutation !!' : isBack ? '⚠ Back-mutation !' : '⚠ Fast / recurrent trap!';
           return `<div class="var-hit-row">
             <div>
               <code style="font-weight:700;">${escapeHtml(h.v.name)}</code>
@@ -432,13 +437,18 @@ export function initFamilyTreeModule(
             </div>
             <div style="display:flex;gap:0.35rem;flex-wrap:wrap;align-items:center;">
               <span class="badge-neutral">${escapeHtml(h.v.region)}</span>
-              <span class="${isFast ? 'badge-warn' : 'badge-neutral'}">${isFast ? '⚠ Fast / recurrent trap!' : `✓ ${escapeHtml(h.v.rate_class)}`}</span>
+              <span class="${isFast ? 'badge-warn' : 'badge-neutral'}">${isFast ? warnLabel : `✓ ${escapeHtml(h.v.rate_class)}`}</span>
+              <a class="btn-ghost" style="padding:0.12rem 0.45rem;font-size:0.72rem;" href="./clade/${encodeURIComponent(cladeSlug(h.clade))}/">Clade page</a>
+              ${opts.onCompare ? `<button type="button" class="btn-ghost" style="padding:0.12rem 0.45rem;font-size:0.72rem;" data-vcmp="${escapeHtml(h.clade)}">Compare MRCA</button>` : ''}
             </div>
           </div>`;
         })
         .join('');
       out!.querySelectorAll<HTMLButtonElement>('[data-vz]').forEach((b) => {
         b.onclick = () => zoomToClade(b.dataset.vz!);
+      });
+      out!.querySelectorAll<HTMLButtonElement>('[data-vcmp]').forEach((b) => {
+        b.onclick = () => opts.onCompare?.(b.dataset.vcmp!);
       });
     }
 
@@ -452,12 +462,13 @@ export function initFamilyTreeModule(
     runLookup('');
   }
 
-  function zoomToClade(clade: string): void {
-    if (!byClade.has(clade)) return;
+  function zoomToClade(clade: string): boolean {
+    if (!byClade.has(clade)) return false;
     focusClade = clade;
     opts.onSelect?.(clade);
     renderSunburst();
     renderScatter();
+    return true;
   }
 
   document.querySelectorAll<HTMLButtonElement>('[data-tree-color]').forEach((btn) => {

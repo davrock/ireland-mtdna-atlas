@@ -6,6 +6,7 @@
 import { copyText, showToast, syncUrlState } from './atlasTools';
 import { discoverMtUrl, resolveMtdnaAlias, yfullMtUrl } from './editorialAtlas';
 import {
+  cladeSlug,
   matchClades,
   orientRootFirst,
   selectDefaultPartner,
@@ -14,6 +15,12 @@ import {
 } from './lineage';
 import { downloadJson } from './researchExport';
 import { esc, year } from './suite';
+
+const ATLAS_REPO_SLUG: Record<AtlasId, string> = {
+  'mtdna-world': 'mtdna-world-atlas',
+  'mtdna-ireland': 'ireland-mtdna-atlas',
+  'mtdna-u5': 'u5-mtdna-atlas',
+};
 
 export interface MrcaCladeEntry {
   clade: string;
@@ -67,6 +74,7 @@ export interface MrcaCompareConfig {
 export interface MrcaCompareController {
   setPair: (a: string, b: string, pushUrl?: boolean) => void;
   getPair: () => { a: string; b: string };
+  refresh: () => void;
 }
 
 function buildPaths(entries: MrcaCladeEntry[], rootMarker: string): Map<string, string[]> {
@@ -135,7 +143,7 @@ export function computeMrca(
 export function initMrcaCalculator(cfg: MrcaCompareConfig): MrcaCompareController {
   const rootEl = document.getElementById('mrca-root');
   if (!rootEl) {
-    return { setPair: () => {}, getPair: () => ({ a: cfg.defaultA, b: cfg.defaultB }) };
+    return { setPair: () => {}, getPair: () => ({ a: cfg.defaultA, b: cfg.defaultB }), refresh: () => {} };
   }
 
   let valA = cfg.defaultA;
@@ -152,7 +160,7 @@ export function initMrcaCalculator(cfg: MrcaCompareConfig): MrcaCompareControlle
           <span>Haplogroup A</span>
           <input type="search" id="mrca-input-a" autocomplete="off" spellcheck="false" value="${esc(valA)}" list="mrca-datalist" />
         </label>
-        <button type="button" id="mrca-swap-btn" class="btn-secondary" title="Swap A and B" aria-label="Swap haplogroups">&#8644;</button>
+        <button type="button" id="mrca-swap-btn" class="btn-secondary mrca-swap-btn" title="Swap A and B" aria-label="Swap haplogroups">&#8644;</button>
         <label class="mrca-field">
           <span>Haplogroup B</span>
           <input type="search" id="mrca-input-b" autocomplete="off" spellcheck="false" value="${esc(valB)}" list="mrca-datalist" />
@@ -173,10 +181,12 @@ export function initMrcaCalculator(cfg: MrcaCompareConfig): MrcaCompareControlle
   const outEl = document.getElementById('mrca-output')!;
   const dl = document.getElementById('mrca-datalist')!;
 
-  const entries = cfg.getClades();
-  dl.innerHTML = entries.map((e) => `<option value="${esc(e.clade)}"></option>`).join('');
+  const refreshDatalist = (entries: MrcaCladeEntry[]) => {
+    dl.innerHTML = entries.map((e) => `<option value="${esc(e.clade)}"></option>`).join('');
+  };
+  refreshDatalist(cfg.getClades());
 
-  function resolve(raw: string, byLower: Map<string, MrcaCladeEntry>): MrcaCladeEntry | null {
+  function resolve(raw: string, entries: MrcaCladeEntry[], byLower: Map<string, MrcaCladeEntry>): MrcaCladeEntry | null {
     const clean = raw.trim();
     if (!clean) return null;
     const aliased = resolveMtdnaAlias(clean);
@@ -189,13 +199,16 @@ export function initMrcaCalculator(cfg: MrcaCompareConfig): MrcaCompareControlle
   let lastPayload: Record<string, unknown> = {};
 
   function render(pushUrl = false) {
+    const entries = cfg.getClades();
     const byClade = new Map(entries.map((e) => [e.clade, e]));
     const byLower = new Map(entries.map((e) => [e.clade.toLowerCase(), e]));
     const fullPaths = buildPaths(entries, cfg.rootClade);
 
-    const eA = resolve(valA, byLower);
-    const eB = resolve(valB, byLower);
+    const eA = resolve(valA, entries, byLower);
+    const eB = resolve(valB, entries, byLower);
     if (!eA || !eB) {
+      lastSummaryText = '';
+      lastPayload = {};
       outEl.innerHTML = `<div class="card"><p class="small-note">Enter two valid mtDNA haplogroups in this atlas (e.g. <code>H</code> and <code>U5</code>, or <code>U5b1d1a5</code> and <code>K</code>).</p></div>`;
       return;
     }
@@ -234,10 +247,29 @@ export function initMrcaCalculator(cfg: MrcaCompareConfig): MrcaCompareControlle
       unique_branch_b: res.branchB,
     };
 
+    const stepBtn = (c: string, accent?: string) =>
+      cfg.onOpenClade
+        ? `<button type="button" class="clade-link-btn mrca-step-btn" data-open-clade="${esc(c)}"${accent ? ` style="border-left:3px solid ${esc(accent)};padding-left:0.35rem;"` : ''}>${esc(c)}</button>`
+        : `<code${accent ? ` style="border-left:3px solid ${esc(accent)};padding-left:0.3rem;"` : ''}>${esc(c)}</code>`;
+
     const renderChain = (list: string[], accent: string) =>
       list.length
-        ? list.map((c) => `<code style="border-left:3px solid ${accent};padding-left:0.3rem;">${esc(c)}</code>`).join(' &rsaquo; ')
+        ? list.map((c) => stepBtn(c, accent)).join(' &rsaquo; ')
         : '<span class="muted">(none — direct ancestor)</span>';
+
+    const sharedSteps = res.sharedPath.length;
+    const stepsA = res.branchA.length;
+    const stepsB = res.branchB.length;
+    const maxTotal = Math.max(1, sharedSteps + Math.max(stepsA, stepsB));
+    const sharedPct = Math.round((sharedSteps / maxTotal) * 100);
+    const divAPct = Math.round((stepsA / maxTotal) * 100);
+    const divBPct = Math.round((stepsB / maxTotal) * 100);
+    const ageA = eA.tmrcaMean ?? eA.formedMean;
+    const ageB = eB.tmrcaMean ?? eB.formedMean;
+    const spanA = res.mrcaYear !== null && ageA !== null ? Math.max(0, ageA - res.mrcaYear) : null;
+    const spanB = res.mrcaYear !== null && ageB !== null ? Math.max(0, ageB - res.mrcaYear) : null;
+    const colA = eA.color || '#2563eb';
+    const colB = eB.color || '#7c3aed';
 
     const countryList = (c: typeof cA) =>
       c && c.rows.length
@@ -249,7 +281,7 @@ export function initMrcaCalculator(cfg: MrcaCompareConfig): MrcaCompareControlle
         <div class="card-head-row">
           <div>
             <span class="mini-kicker">Deepest Shared Maternal Ancestor (MRCA)</span>
-            <h3 style="font-size:1.85rem;margin:0.15rem 0;">${esc(res.mrca)}</h3>
+            <h3 style="font-size:1.85rem;margin:0.15rem 0;">${cfg.onOpenClade ? `<button type="button" class="clade-link-btn" data-open-clade="${esc(res.mrca)}">${esc(res.mrca)}</button>` : esc(res.mrca)}</h3>
           </div>
           <span class="badge-neutral">${esc(relLabel)}</span>
         </div>
@@ -259,14 +291,37 @@ export function initMrcaCalculator(cfg: MrcaCompareConfig): MrcaCompareControlle
           <div><span class="kpi-label">Maternal Gens (~25y)</span><strong>${res.generations !== null ? `~${res.generations.toLocaleString()}` : '—'}</strong></div>
           <div><span class="kpi-label">${esc(cfg.testersLabel)}</span><strong>${eA.testers.toLocaleString()} vs ${eB.testers.toLocaleString()}</strong></div>
         </div>
-        <div class="mrca-paths" style="margin-top:0.85rem;">
-          <div><span class="mini-kicker">Shared Backbone</span><div class="mrca-chain">${res.sharedPath.slice(-8).map((c) => `<code>${esc(c)}</code>`).join(' &rsaquo; ')}</div></div>
-          <div class="grid-2" style="margin-top:0.65rem;">
-            <div><span class="mini-kicker">${esc(eA.clade)} unique descent</span><div class="mrca-chain">${renderChain(res.branchA, eA.color || '#2563eb')}</div></div>
-            <div><span class="mini-kicker">${esc(eB.clade)} unique descent</span><div class="mrca-chain">${renderChain(res.branchB, eB.color || '#7c3aed')}</div></div>
+        <div class="mrca-timeline" aria-label="Divergence depth meter">
+          <div class="mrca-tl-head">
+            <span class="mini-kicker">Divergence Depth Meter</span>
+            <span class="cc-muted">${sharedSteps} shared ${sharedSteps === 1 ? 'step' : 'steps'} to <code>${esc(res.mrca)}</code> (${year(res.mrcaYear)})</span>
+          </div>
+          <div class="mrca-tl-row">
+            <span class="mrca-tl-lbl"><code>${esc(eA.clade)}</code></span>
+            <span class="mrca-tl-track">
+              <i class="mrca-tl-shared" style="width:${Math.max(8, sharedPct)}%;" title="${sharedSteps} shared steps"></i>
+              ${stepsA > 0 ? `<i class="mrca-tl-branch" style="width:${Math.max(6, divAPct)}%;background:${esc(colA)};" title="+${stepsA} unique steps"></i>` : ''}
+            </span>
+            <span class="mrca-tl-meta">+${stepsA} ${stepsA === 1 ? 'step' : 'steps'}${spanA !== null ? ` · +${spanA.toLocaleString()}y` : ''}</span>
+          </div>
+          <div class="mrca-tl-row">
+            <span class="mrca-tl-lbl"><code>${esc(eB.clade)}</code></span>
+            <span class="mrca-tl-track">
+              <i class="mrca-tl-shared" style="width:${Math.max(8, sharedPct)}%;" title="${sharedSteps} shared steps"></i>
+              ${stepsB > 0 ? `<i class="mrca-tl-branch" style="width:${Math.max(6, divBPct)}%;background:${esc(colB)};" title="+${stepsB} unique steps"></i>` : ''}
+            </span>
+            <span class="mrca-tl-meta">+${stepsB} ${stepsB === 1 ? 'step' : 'steps'}${spanB !== null ? ` · +${spanB.toLocaleString()}y` : ''}</span>
           </div>
         </div>
-        <div class="mrca-links" style="margin-top:0.85rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <div class="mrca-paths" style="margin-top:0.85rem;">
+          <div><span class="mini-kicker">Shared Backbone</span><div class="mrca-chain">${res.sharedPath.slice(-8).map((c) => stepBtn(c)).join(' &rsaquo; ')}</div></div>
+          <div class="grid-2" style="margin-top:0.65rem;">
+            <div><span class="mini-kicker">${esc(eA.clade)} unique descent</span><div class="mrca-chain">${renderChain(res.branchA, colA)}</div></div>
+            <div><span class="mini-kicker">${esc(eB.clade)} unique descent</span><div class="mrca-chain">${renderChain(res.branchB, colB)}</div></div>
+          </div>
+        </div>
+        <div class="mrca-links">
+          <a class="btn-secondary" href="./clade/${encodeURIComponent(cladeSlug(res.mrca))}/">Clade Page</a>
           <a class="btn-secondary" href="${esc(discoverMtUrl(res.mrca))}" target="_blank" rel="noopener">MRCA on Discover &nearr;</a>
           <a class="btn-secondary" href="${esc(yfullMtUrl(res.mrca))}" target="_blank" rel="noopener">MRCA on YFull MTree &nearr;</a>
         </div>
@@ -291,6 +346,9 @@ export function initMrcaCalculator(cfg: MrcaCompareConfig): MrcaCompareControlle
       </div>
     `;
 
+    outEl.querySelectorAll<HTMLButtonElement>('[data-open-clade]').forEach((btn) => {
+      btn.addEventListener('click', () => cfg.onOpenClade?.(btn.dataset.openClade!));
+    });
     outEl.querySelectorAll<HTMLTableRowElement>('tr[data-burial]').forEach((tr) => {
       tr.addEventListener('click', () => cfg.onOpenBurial?.(tr.dataset.burial!));
     });
@@ -326,12 +384,14 @@ export function initMrcaCalculator(cfg: MrcaCompareConfig): MrcaCompareControlle
     copyText(url, 'Copied comparison link').catch(() => showToast('Copy failed'));
   });
   document.getElementById('mrca-copy-summary')?.addEventListener('click', () => {
+    if (!lastSummaryText) { showToast('Enter two valid haplogroups first'); return; }
     copyText(lastSummaryText, 'Copied MRCA summary').catch(() => showToast('Copy failed'));
   });
   document.getElementById('mrca-export-json')?.addEventListener('click', () => {
+    if (!lastSummaryText) { showToast('Enter two valid haplogroups first'); return; }
     downloadJson(
       `mtdna-mrca-${valA}-vs-${valB}.json`.replace(/[^A-Za-z0-9_.-]/g, '_'),
-      { atlas: 'mtdna-world-atlas', source: 'FTDNA Discover Mitotree', privacy: 'aggregate-zero-pii' },
+      { atlas: ATLAS_REPO_SLUG[cfg.atlasId], source: 'FTDNA Discover Mitotree', privacy: 'aggregate-zero-pii' },
       lastPayload,
     );
   });
@@ -347,5 +407,9 @@ export function initMrcaCalculator(cfg: MrcaCompareConfig): MrcaCompareControlle
       render(pushUrl);
     },
     getPair: () => ({ a: valA, b: valB }),
+    refresh: () => {
+      refreshDatalist(cfg.getClades());
+      render(false);
+    },
   };
 }

@@ -62,7 +62,10 @@
 
       <div class="container suite-hero" role="search">
         <label for="atlas-lookup-input">What does your mtDNA haplogroup mean in Ireland?</label>
-        <input type="search" id="atlas-lookup-input" placeholder="Search haplogroups (H1, U5b1d1a5, K1a), burials (Killuragh), or countries&hellip;" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+        <div class="search-input-wrap">
+          <input type="search" id="atlas-lookup-input" placeholder="Search clades (H1, U5b1d1a5), mutations (T742C), burials, countries&hellip;" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+          <span class="search-kbd-hint" aria-hidden="true"><kbd>/</kbd></span>
+        </div>
         <div class="suite-tries"><span>Try</span>
           <button type="button" class="example-chip" data-try="H1">H1</button>
           <button type="button" class="example-chip" data-try="H3">H3</button>

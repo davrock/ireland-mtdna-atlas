@@ -192,6 +192,14 @@ export interface UniversalSearchCountry {
   topClade?: string;
 }
 
+export interface UniversalSearchVariant {
+  variant: string;
+  clade: string;
+  region: string;
+  rate_class: string;
+  testers: number;
+}
+
 export interface UniversalSearchResults<
   TClade extends { clade: string },
   TBurial extends UniversalSearchBurial,
@@ -200,6 +208,11 @@ export interface UniversalSearchResults<
   clades: TClade[];
   burials: TBurial[];
   countries: TCountry[];
+  variants: UniversalSearchVariant[];
+}
+
+export function normalizeVariantToken(raw: string): string {
+  return raw.trim().replace(/^\((.*)\)$/, '$1').replace(/!+$/, '').toLowerCase();
 }
 
 export function matchUniversalSearch<
@@ -212,9 +225,10 @@ export function matchUniversalSearch<
   burials: TBurial[],
   countries: TCountry[],
   resolveAlias?: (q: string) => string | null,
+  variants: UniversalSearchVariant[] = [],
 ): UniversalSearchResults<TClade, TBurial, TCountry> {
   const q = query.trim().toLowerCase();
-  if (!q) return { clades: [], burials: [], countries: [] };
+  if (!q) return { clades: [], burials: [], countries: [], variants: [] };
 
   const aliasTarget = resolveAlias?.(q);
   const cladeHits = matchClades(clades, aliasTarget ?? q, 6);
@@ -249,7 +263,29 @@ export function matchUniversalSearch<
         .slice(0, 4)
     : [];
 
-  return { clades: cladeHits, burials: burialHits, countries: countryHits };
+  const vq = normalizeVariantToken(query);
+  const variantHits: UniversalSearchVariant[] = [];
+  if (vq.length >= 2 && variants.length) {
+    const seen = new Set<string>();
+    const scored: { item: UniversalSearchVariant; rank: number }[] = [];
+    for (const v of variants) {
+      const nv = normalizeVariantToken(v.variant);
+      if (!nv) continue;
+      let rank = -1;
+      if (nv === vq) rank = 0;
+      else if (nv.startsWith(vq)) rank = 1;
+      else if (nv.includes(vq)) rank = 2;
+      if (rank < 0) continue;
+      const dedupKey = `${v.variant.toLowerCase()}|${v.clade.toLowerCase()}`;
+      if (seen.has(dedupKey)) continue;
+      seen.add(dedupKey);
+      scored.push({ item: v, rank });
+    }
+    scored.sort((a, b) => a.rank - b.rank || b.item.testers - a.item.testers);
+    for (const s of scored.slice(0, 5)) variantHits.push(s.item);
+  }
+
+  return { clades: cladeHits, burials: burialHits, countries: countryHits, variants: variantHits };
 }
 
 /** Build full ancestor paths (root 'L' -> leaf) for all clades. */

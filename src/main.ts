@@ -12,7 +12,13 @@ import {
   wireShareButton,
 } from './utils/atlasTools';
 import { discoverMtUrl, initThemeToggle, yfullMtUrl } from './utils/editorialAtlas';
-import { buildFullPaths, cladeSlug, findNearestBurials, type UrlState } from './utils/lineage';
+import {
+  buildFullPaths,
+  cladeSlug,
+  findNearestBurials,
+  type UniversalSearchVariant,
+  type UrlState,
+} from './utils/lineage';
 import { initMrcaCalculator, type MrcaCompareController } from './utils/mrcaCompare';
 import { downloadCsv, downloadJson, exportSvgWithCitation } from './utils/researchExport';
 import { initCladeSearch, mountSuiteNav, setSuiteClade, type CladeSearch } from './utils/suite';
@@ -77,7 +83,7 @@ let treeClade: string | null = null;
 let paths = new Map<string, string[]>();
 let tipApi: ReturnType<typeof createTooltip>;
 
-function switchTab(tab: string): void {
+function switchTab(tab: string, push = true): void {
   const mapped = TAB_ALIASES[tab] || tab;
   activeTab = TABS.includes(mapped) ? mapped : 'composition';
   if (activeTab !== 'ancient') activeSample = null;
@@ -91,27 +97,53 @@ function switchTab(tab: string): void {
   });
   tipApi?.hideTip();
   renderActiveTab();
-  if (activeTab === 'compare' && compareCtrl) {
-    syncUrlState('compare', null, compareCtrl.getPair());
-  } else if (activeTab === 'ancient' && activeSample) {
-    syncUrlState('ancient', null, { sample: activeSample });
-  } else {
-    syncUrlState(activeTab, urlClade());
+  if (push) {
+    if (activeTab === 'compare' && compareCtrl) {
+      syncUrlState('compare', urlClade(), compareCtrl.getPair());
+    } else if (activeTab === 'ancient' && activeSample) {
+      syncUrlState('ancient', urlClade(), { sample: activeSample });
+    } else {
+      syncUrlState(activeTab, urlClade());
+    }
   }
 }
 
 function urlClade(): string | null {
   if (activeTab === 'router' && selectedInUrl) return selectedClade;
   if (activeTab === 'tree' && treeClade) return treeClade;
-  return null;
+  return search?.getActiveClade() ?? null;
 }
 
-function openCladeInRouter(clade: string): void {
+function openCladeInRouter(clade: string, push = true): void {
   selectedClade = clade;
   selectedInUrl = true;
   setSuiteClade(clade, paths.get(clade) ?? []);
-  switchTab('router');
+  switchTab('router', push);
   document.getElementById('panel-router')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function openCladeInRouterFromUrl(clade: string, via: string[], push = false): boolean {
+  const byLower = new Map(DATA.lookup.map((c) => [c.clade.toLowerCase(), c.clade]));
+  const direct = byLower.get(clade.trim().toLowerCase());
+  if (direct) {
+    openCladeInRouter(direct, push);
+    return true;
+  }
+  for (const v of via) {
+    const hit = byLower.get(v.trim().toLowerCase());
+    if (hit) {
+      openCladeInRouter(hit, push);
+      return true;
+    }
+  }
+  return false;
+}
+
+function zoomTreeWithFallback(clade: string, via: string[] = []): boolean {
+  for (const cand of [clade, ...via]) {
+    if (treeCtrl?.zoomToClade(cand)) return true;
+  }
+  return false;
 }
 
 function loadAncientMap(): Promise<import('./charts/ancientMap').AncientMapController | null> {
@@ -123,9 +155,31 @@ function loadAncientMap(): Promise<import('./charts/ancientMap').AncientMapContr
     ancientMapPromise = (async () => {
       await restLoadedPromise;
       const mod = await import('./charts/ancientMap');
-      const ctrl = await mod.initAncientMapModule(DATA, tipApi.showTip, tipApi.hideTip, (sampleCode) => {
-        activeSample = sampleCode;
-        if (activeTab === 'ancient') syncUrlState('ancient', null, { sample: activeSample });
+      const ctrl = await mod.initAncientMapModule(DATA, tipApi.showTip, tipApi.hideTip, {
+        onSelectSample: (sampleCode) => {
+          activeSample = sampleCode;
+          if (activeTab === 'ancient') syncUrlState('ancient', urlClade(), { sample: activeSample });
+        },
+        onOpenClade: (clade, ancestors = []) => {
+          if (!openCladeInRouterFromUrl(clade, [...ancestors].reverse(), true)) {
+            openCladeInRouter('H', true);
+          }
+        },
+        onZoomTree: (clade, ancestors = []) => {
+          treeClade = null;
+          switchTab('tree');
+          if (!zoomTreeWithFallback(clade, [...ancestors].reverse())) {
+            zoomTreeWithFallback('L');
+          }
+          document.getElementById('panel-tree')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        },
+        onCompare: (clade, ancestors = []) => {
+          const byLower = new Set(DATA.lookup.map((c) => c.clade.toLowerCase()));
+          const target = [clade, ...[...ancestors].reverse()].find((c) => byLower.has(c.toLowerCase())) || 'H';
+          switchTab('compare');
+          compareCtrl?.setPair(target, '', true);
+          document.getElementById('panel-compare')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        },
       });
       mapCtrl = ctrl;
       document.body.dataset.ancientReady = 'true';
@@ -179,7 +233,7 @@ function renderActiveTab(): void {
   } else if (activeTab === 'tree') {
     ensureTree();
   } else if (activeTab === 'heatmap') {
-    renderHeatmap(DATA, heatmapMode, openCladeInRouter, tipApi.showTip, tipApi.hideTip);
+    renderHeatmap(DATA, heatmapMode, openCladeInRouter, tipApi.showTip, tipApi.hideTip, selectedInUrl ? selectedClade : search?.getActiveClade() ?? null);
   } else if (activeTab === 'ancient') {
     void loadAncientMap();
   } else if (activeTab === 'waves') {
@@ -298,11 +352,46 @@ function renderRouter(): void {
   }
 
   if (resultEl && item) {
-    const chain = (paths.get(item.clade) ?? [item.clade]).slice(-10);
+    const fullChain = paths.get(item.clade) ?? [item.clade];
+    const chain = fullChain.slice(-10);
     const nearest = restReady
-      ? findNearestBurials(paths.get(item.clade) ?? [item.clade], DATA.ancient.geocoded, (k) => paths.get(k), 5)
-      : null;
+      ? findNearestBurials(fullChain, DATA.ancient.geocoded, (k) => paths.get(k), 5)
+      : undefined;
     const maxPrev = Math.max(...item.countries.map((c) => c.prevalence_pct ?? 0), 0.001);
+    const estLivingIe = Math.round(
+      (item.ie_count / Math.max(1, DATA.meta.ie_total_testers)) * DATA.meta.ie_population_millions * 1_000_000,
+    );
+    const globalSharePct =
+      item.global_testers > 0
+        ? (item.global_testers / Math.max(1, DATA.meta.global_total_testers)) * 100
+        : null;
+    const compMatch = [
+      ...DATA.composition.top_summary,
+      ...DATA.composition.h_breakdown,
+      ...DATA.composition.non_h_breakdown,
+    ].find((x) => x.clade.toLowerCase() === item.clade.toLowerCase());
+    const ieEnrichment =
+      compMatch?.ie_enrichment ??
+      (globalSharePct && globalSharePct > 0 ? item.ie_pct / globalSharePct : null);
+    const totalVars = Math.max(1, item.coding_count + item.hvr_count);
+    const codingPct = Math.round((item.coding_count / totalVars) * 100);
+    const hasBackMut = item.own_variants.some((v) => v.name.includes('!'));
+    const reliabilityLabel =
+      item.coding_count >= item.hvr_count && !hasBackMut
+        ? 'High — Coding-Anchored'
+        : item.coding_count > 0
+          ? 'Mixed — Check HVR Traps'
+          : 'Caution — HVR-Only / Fast';
+    const reliabilityCls =
+      item.coding_count >= item.hvr_count && !hasBackMut ? 'badge-neutral' : 'badge-warn';
+
+    const routerBurialsHtml =
+      nearest === undefined
+        ? '<div style="margin-top:0.75rem;"><h4 style="margin:0 0 0.35rem;font-size:0.9rem;">Closest Ancient Burials</h4><p class="small-note" style="margin:0;">Loading ancient burials&hellip;</p></div>'
+        : nearest === null
+          ? '<div style="margin-top:0.75rem;"><h4 style="margin:0 0 0.35rem;font-size:0.9rem;">Closest Ancient Burials</h4><p class="small-note" style="margin:0;">No ancient burial in this atlas shares this maternal lineage.</p></div>'
+          : `<div style="margin-top:0.75rem;"><h4 style="margin:0 0 0.35rem;font-size:0.9rem;">Closest Ancient Burials (sharing <code>${escapeHtml(nearest.shared)}</code>)</h4><ul class="cc-list">${nearest.samples.map((s) => `<li><b>${escapeHtml(s.name)}</b><span>${fmtYear(s.year_mean)}${s.country ? `, ${escapeHtml(s.country)}` : ''}</span></li>`).join('')}</ul></div>`;
+
     resultEl.innerHTML = `
       <div class="router-card-head">
         <div>
@@ -311,6 +400,7 @@ function renderRouter(): void {
         </div>
         <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
           <a class="btn-primary" href="./clade/${encodeURIComponent(cladeSlug(item.clade))}/" style="padding:0.36rem 0.78rem;font-size:0.8rem;">Open Clade Page</a>
+          <button type="button" class="btn-secondary" id="rt-tree-btn" style="padding:0.36rem 0.75rem;font-size:0.8rem;">View in Tree</button>
           <button type="button" class="btn-secondary" id="rt-compare-btn" style="padding:0.36rem 0.75rem;font-size:0.8rem;">Compare MRCA</button>
           <a class="btn-ghost" href="${escapeHtml(discoverMtUrl(item.clade))}" target="_blank" rel="noopener" style="padding:0.36rem 0.65rem;font-size:0.8rem;">Discover &nearr;</a>
           <a class="btn-ghost" href="${escapeHtml(yfullMtUrl(item.clade))}" target="_blank" rel="noopener" style="padding:0.36rem 0.65rem;font-size:0.8rem;">YFull &nearr;</a>
@@ -319,10 +409,18 @@ function renderRouter(): void {
 
       <div class="lookup-metrics" style="margin:0.8rem 0;">
         <span>Ireland-EKA: <strong>${item.ie_count.toLocaleString()}</strong> (${item.ie_pct.toFixed(2)}%)</span>
-        <span>Global: <strong>${item.global_testers.toLocaleString()}</strong></span>
+        <span title="1.0× full ${DATA.meta.ie_population_millions}M population weighting (both women and men inherit mtDNA)">Est. Living in IE (1.0&times;): <strong>~${estLivingIe.toLocaleString()}</strong></span>
+        <span>Global: <strong>${item.global_testers.toLocaleString()}</strong>${globalSharePct !== null ? ` (${globalSharePct.toFixed(2)}%)` : ''}</span>
+        ${ieEnrichment !== null ? `<span>IE vs. Global Enrichment: <strong>${ieEnrichment.toFixed(2)}&times;</strong></span>` : ''}
         <span>TMRCA: <strong>${fmtYear(item.tmrca_mean)}</strong></span>
         <span>Formed: <strong>${fmtYear(item.formed_mean)}</strong></span>
         ${item.bottleneck_yrs ? `<span>Bottleneck: <strong>${item.bottleneck_yrs.toLocaleString()} yrs</strong></span>` : ''}
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;margin-bottom:0.85rem;">
+        <span class="${reliabilityCls}">Coding vs. HVR Reliability: ${escapeHtml(reliabilityLabel)}</span>
+        <span class="badge-neutral">${codingPct}% Coding (${item.coding_count} coding / ${item.hvr_count} HVR · ${item.slow_count} slow / ${item.fast_count} fast)</span>
+        ${ieEnrichment !== null ? `<span class="badge-neutral">${ieEnrichment >= 1.2 ? 'Ireland-enriched' : ieEnrichment <= 0.7 ? 'More common outside IE' : 'Near global baseline'} (${ieEnrichment.toFixed(2)}&times;)</span>` : ''}
       </div>
 
       <div class="lookup-path" style="margin-bottom:0.85rem;">
@@ -333,8 +431,9 @@ function renderRouter(): void {
         <div class="mini-kicker" style="margin-bottom:0.3rem;">Defining Variants (${item.coding_count} Coding / ${item.hvr_count} HVR across lineage)</div>
         <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">
           ${item.own_variants.map((v) => {
-            const isFast = v.rate_class.toLowerCase() === 'fast' || v.region.toLowerCase().startsWith('hvr');
-            return `<span class="${isFast ? 'badge-warn' : 'badge-neutral'}" style="font-family:var(--font-mono);font-size:0.72rem;">${escapeHtml(v.name)} · ${escapeHtml(v.region)} (${escapeHtml(v.rate_class)})</span>`;
+            const isBack = v.name.includes('!');
+            const isFast = v.rate_class.toLowerCase() === 'fast' || v.region.toLowerCase().startsWith('hvr') || isBack;
+            return `<span class="${isFast ? 'badge-warn' : 'badge-neutral'}" style="font-family:var(--font-mono);font-size:0.72rem;">${escapeHtml(v.name)} · ${escapeHtml(v.region)} (${escapeHtml(v.rate_class)}${isBack ? ', back-mut' : ''})</span>`;
           }).join('')}
         </div>
       </div>` : ''}
@@ -351,10 +450,17 @@ function renderRouter(): void {
           <ul class="cc-bars">
             ${item.countries.slice(0, 7).map((c) => `<li><span>${escapeHtml(c.country)}</span><span class="cc-bar"><i style="width:${Math.max(2, ((c.prevalence_pct ?? 0) / maxPrev) * 100)}%;background:${escapeHtml(item.color)};"></i></span><b>${(c.prevalence_pct ?? 0).toFixed(2)}%</b></li>`).join('')}
           </ul>
-          ${nearest ? `<div style="margin-top:0.75rem;"><h4 style="margin:0 0 0.35rem;font-size:0.9rem;">Closest Ancient Burials (sharing <code>${escapeHtml(nearest.shared)}</code>)</h4><ul class="cc-list">${nearest.samples.map((s) => `<li><b>${escapeHtml(s.name)}</b><span>${fmtYear(s.year_mean)}${s.country ? `, ${escapeHtml(s.country)}` : ''}</span></li>`).join('')}</ul></div>` : ''}
+          ${routerBurialsHtml}
         </div>
       </div>
     `;
+    resultEl.querySelector('#rt-tree-btn')?.addEventListener('click', () => {
+      treeClade = item.clade;
+      setSuiteClade(item.clade, fullChain);
+      switchTab('tree');
+      zoomTreeWithFallback(item.clade, [...fullChain].reverse());
+      document.getElementById('panel-tree')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     resultEl.querySelector('#rt-compare-btn')?.addEventListener('click', () => {
       switchTab('compare');
       compareCtrl?.setPair(item.clade, '', true);
@@ -433,10 +539,20 @@ function bindCladeButtons(): void {
 }
 
 function bindTabs(): void {
-  document.querySelectorAll<HTMLButtonElement>('[role="tab"]').forEach((btn) => {
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+  tabs.forEach((btn, i) => {
     btn.addEventListener('click', () => {
       const panelId = btn.dataset.panel || 'panel-composition';
       switchTab(panelId.replace('panel-', ''));
+    });
+    btn.addEventListener('keydown', (ev) => {
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+        const next = ev.key === 'ArrowRight' ? (i + 1) % tabs.length : (i - 1 + tabs.length) % tabs.length;
+        const target = tabs[next];
+        const panelId = target.dataset.panel || 'panel-composition';
+        switchTab(panelId.replace('panel-', ''));
+        target.focus();
+      }
     });
   });
 }
@@ -505,7 +621,7 @@ async function boot(): Promise<void> {
     btn.onclick = () => {
       heatmapMode = (btn.dataset.mode as 'prevalence' | 'ratio') || 'prevalence';
       document.querySelectorAll<HTMLButtonElement>('#heatmap-mode-toggle .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      renderHeatmap(DATA, heatmapMode, openCladeInRouter, tipApi.showTip, tipApi.hideTip);
+      renderHeatmap(DATA, heatmapMode, openCladeInRouter, tipApi.showTip, tipApi.hideTip, selectedInUrl ? selectedClade : search?.getActiveClade() ?? null);
     };
   });
   document.getElementById('export-hm-csv')?.addEventListener('click', () => {
@@ -534,9 +650,24 @@ async function boot(): Promise<void> {
     .then((rest: Pick<IrelandMtAtlasData, 'ancient'>) => {
       DATA.ancient = rest.ancient;
       restReady = true;
+      search?.refresh();
+      compareCtrl?.refresh();
       if (activeTab === 'router') renderRouter();
     })
     .catch((err) => console.error('Failed to load rest chunk:', err));
+
+  const searchVariants: UniversalSearchVariant[] = [];
+  for (const c of DATA.lookup) {
+    for (const v of c.own_variants) {
+      searchVariants.push({
+        variant: v.name,
+        clade: c.clade,
+        region: v.region,
+        rate_class: v.rate_class,
+        testers: c.ie_count,
+      });
+    }
+  }
 
   // Universal search
   search = initCladeSearch({
@@ -546,8 +677,9 @@ async function boot(): Promise<void> {
     scope: `Index holds ${DATA.lookup.length} connected Mitotree clades in Ireland.`,
     examples: ['H1', 'H3', 'U5b1d1a5', 'K1a', 'J1c', 'T2b', 'V'],
     surprise: ['H3', 'U5b1d1a5', 'U5b2a', 'K2a9', 'W1', 'H24a18', 'T2b', 'V', 'J1c'],
-    getBurials: () => DATA.ancient.geocoded.map((s) => ({ code: s.code, name: s.name, haplogroup: s.haplogroup, year_mean: s.year_mean, country: s.country, site: s.site, culture: s.culture, sex: s.sex })),
+    getBurials: () => [...DATA.ancient.geocoded, ...DATA.ancient.pending_coords].map((s) => ({ code: s.code, name: s.name, haplogroup: s.haplogroup, year_mean: s.year_mean, country: s.country, site: s.site, culture: s.culture, sex: s.sex })),
     getCountries: () => DATA.heatmap.countries.map((country) => ({ country })),
+    getVariants: () => searchVariants,
     onSelectBurial: (code) => {
       switchTab('ancient');
       void loadAncientMap().then((ctrl) => ctrl?.focusSample(code));
@@ -558,11 +690,22 @@ async function boot(): Promise<void> {
       compareCtrl?.setPair(clade, '', true);
       document.getElementById('panel-compare')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     },
+    onClose: () => {
+      if (activeTab === 'router' && selectedInUrl) {
+        setSuiteClade(selectedClade, paths.get(selectedClade) ?? []);
+      } else if (activeTab === 'tree' && treeClade) {
+        setSuiteClade(treeClade, paths.get(treeClade) ?? []);
+      }
+    },
     model: (clade) => {
       const c = DATA.lookup.find((x) => x.clade.toLowerCase() === clade.toLowerCase());
       if (!c) return null;
       const p = paths.get(c.clade) ?? [c.clade];
-      const nearest = restReady ? findNearestBurials(p, DATA.ancient.geocoded, (k) => paths.get(k), 4) : undefined;
+      const allAnc = [...DATA.ancient.geocoded, ...DATA.ancient.pending_coords];
+      const nearest = restReady ? findNearestBurials(p, allAnc, (k) => paths.get(k), 4) : undefined;
+      const estLivingIe = Math.round(
+        (c.ie_count / Math.max(1, DATA.meta.ie_total_testers)) * DATA.meta.ie_population_millions * 1_000_000,
+      );
       return {
         clade: c.clade,
         title: c.clade,
@@ -572,11 +715,33 @@ async function boot(): Promise<void> {
         ci: c.tmrca_oldest !== null && c.tmrca_youngest !== null ? [c.tmrca_oldest, c.tmrca_youngest] : null,
         testers: c.ie_count,
         testersLabel: 'Ireland-EKA testers',
-        extraStat: { value: `${c.ie_pct.toFixed(2)}%`, label: 'Share of Ireland' },
+        extraStat: { value: `${c.ie_pct.toFixed(2)}% (~${estLivingIe.toLocaleString()} living, 1.0×)`, label: 'Share of Ireland' },
         path: p,
         nearest,
-        countries: { of: 'country', rows: c.countries.filter((r) => r.prevalence_pct !== null).slice(0, 6).map((r) => ({ country: r.country, pct: r.prevalence_pct! , count: r.count })) },
-        actions: [{ label: 'Open in Router', run: () => openCladeInRouter(c.clade) }],
+        countries: {
+          of: 'country',
+          rows: c.countries
+            .filter((r) => r.prevalence_pct !== null)
+            .slice(0, 6)
+            .map((r) => ({
+              country: r.country,
+              pct: r.prevalence_pct!,
+              count: r.count,
+              living: r.country === 'Ireland' ? estLivingIe : null,
+            })),
+        },
+        actions: [
+          { label: 'Open in Router', run: () => openCladeInRouter(c.clade) },
+          {
+            label: 'View in Tree',
+            run: () => {
+              treeClade = c.clade;
+              setSuiteClade(c.clade, p);
+              switchTab('tree');
+              zoomTreeWithFallback(c.clade, [...p].reverse());
+            },
+          },
+        ],
       };
     },
   });
@@ -607,7 +772,7 @@ async function boot(): Promise<void> {
         discoverUrl: c.discover_url,
       })),
     getBurials: () =>
-      DATA.ancient.geocoded.map((s) => ({
+      [...DATA.ancient.geocoded, ...DATA.ancient.pending_coords].map((s) => ({
         code: s.code,
         name: s.name,
         haplogroup: s.haplogroup,
@@ -641,22 +806,43 @@ async function boot(): Promise<void> {
   );
   wireShareButton('share-view-btn');
   wireKeyboardShortcuts();
-  enableHistory((st: UrlState) => {
-    if (st.tab) switchTab(st.tab);
-    if (st.clade) search?.openFromUrl(st.clade, st.via);
-  });
 
-  // Apply initial URL state
-  const initState = readUrlState();
-  if (initState.tab) switchTab(initState.tab);
-  else renderActiveTab();
-  if (initState.clade) {
-    if (initState.tab === 'router') openCladeInRouter(initState.clade);
-    else search?.openFromUrl(initState.clade, initState.via);
-  }
-  if (initState.a || initState.b) {
-    compareCtrl?.setPair(initState.a || 'H1', initState.b || 'U5b1d1a5', false);
-  }
+  const applyState = (st: UrlState) => {
+    const mappedTab = st.tab ? TAB_ALIASES[st.tab] || st.tab : null;
+    if (mappedTab && TABS.includes(mappedTab)) {
+      switchTab(mappedTab, false);
+    } else {
+      switchTab('composition', false);
+    }
+
+    if (mappedTab === 'compare' && (st.a || st.b)) {
+      compareCtrl?.setPair(st.a || 'H1', st.b || 'U5b1d1a5', false);
+    }
+    if (mappedTab === 'ancient' && st.sample) {
+      activeSample = st.sample;
+      void loadAncientMap().then((ctrl) => ctrl?.focusSample(st.sample!));
+    }
+    if (st.clade) {
+      if (mappedTab === 'router') {
+        if (!openCladeInRouterFromUrl(st.clade, st.via, false)) {
+          search?.openFromUrl(st.clade, st.via);
+        }
+      } else if (mappedTab === 'tree') {
+        if (!zoomTreeWithFallback(st.clade, st.via)) {
+          search?.openFromUrl(st.clade, st.via);
+        } else if (treeClade) {
+          setSuiteClade(treeClade, paths.get(treeClade) ?? []);
+        }
+      } else {
+        search?.openFromUrl(st.clade, st.via);
+      }
+    } else if (mappedTab !== 'router' && mappedTab !== 'tree') {
+      setSuiteClade(null);
+    }
+  };
+
+  applyState(readUrlState());
+  enableHistory(applyState);
 
   let resizeTimer: number | null = null;
   window.addEventListener('resize', () => {
