@@ -186,14 +186,14 @@ async function main() {
     await c.evalJs(`(() => {
       const i = document.getElementById('atlas-lookup-input');
       i.focus();
-      i.value = 'T742C';
+      i.value = 'C16270T';
       i.dispatchEvent(new Event('input', {bubbles: true}));
     })()`);
     await sleep(250);
     const dropdownChk = await c.evalJs(`({
       visible: !document.getElementById('usearch-listbox').hidden,
       hasGroupCat: document.querySelectorAll('.usearch-cat').length > 0,
-      hasVarHit: !!document.querySelector('.usearch-opt[data-kind="variant"][data-val="U5b1d1a"]'),
+      hasVarHit: !!document.querySelector('.usearch-opt[data-kind="variant"][data-val="U5"]'),
       hasFoot: !!document.querySelector('.usearch-foot'),
     })`);
     assert(dropdownChk.visible && dropdownChk.hasGroupCat && dropdownChk.hasVarHit && dropdownChk.hasFoot, `Universal search dropdown failed: ${JSON.stringify(dropdownChk)}`);
@@ -209,16 +209,16 @@ async function main() {
       hasBurials: (document.querySelector('#atlas-lookup-results')?.innerText || '').includes('Closest ancient burials'),
       tierHref: document.querySelector('.tier-crumbs a.tier-link')?.getAttribute('href') || '',
     })`);
-    assert(cardChk.cardOpen && cardChk.title.includes('U5b1d1a'), `Enter on mutation hit failed: ${JSON.stringify(cardChk)}`);
-    assert(cardChk.tierHref.includes('clade=U5b1d1a') && cardChk.tierHref.includes('via='), `Sibling tier-link missing ?clade=&via=: ${JSON.stringify(cardChk)}`);
+    assert(cardChk.cardOpen && cardChk.title.includes('U5'), `Enter on mutation hit failed: ${JSON.stringify(cardChk)}`);
+    assert(cardChk.tierHref.includes('clade=U5') && cardChk.tierHref.includes('via='), `Sibling tier-link missing ?clade=&via=: ${JSON.stringify(cardChk)}`);
     await c.evalJs(`document.querySelector('[data-cc="close"]')?.click()`);
     await sleep(150);
 
-    // Check nearest-ancestor-first via order for U5b1d1a5
-    await c.evalJs(`document.querySelector('.example-chip[data-try="U5b1d1a5"]')?.click()`);
+    // Check nearest-ancestor-first via order for U5a1
+    await c.evalJs(`document.querySelector('.example-chip[data-try="U5a1"]')?.click()`);
     await sleep(250);
     const u5Href = await c.evalJs(`document.querySelector('.tier-crumbs a.tier-link')?.getAttribute('href') || ''`);
-    assert(u5Href.includes('clade=U5b1d1a5') && u5Href.includes('via=U5b1d1a%2CU5b1d1'), `via not nearest-ancestor-first: ${u5Href}`);
+    assert(u5Href.includes('clade=U5a1') && u5Href.includes('via=U5a'), `via not nearest-ancestor-first: ${u5Href}`);
     await c.evalJs(`document.querySelector('[data-cc="close"]')?.click()`);
 
     // Tab 2: Router (1.0x carriers + Reliability + Enrichment + View in Tree)
@@ -229,13 +229,13 @@ async function main() {
     assert(await c.evalJs(`!!document.getElementById('rt-tree-btn')`), 'Router missing View in Tree button');
     fs.writeFileSync(path.join(QA_DIR, '02-router.png'), Buffer.from((await c.send('Page.captureScreenshot', {format: 'png'})).data, 'base64'));
 
-    // Tab 3: Tree + Mutation lookup T742C & A263G!
+    // Tab 3: Tree + Mutation lookup A12308G & T152C!
     await c.evalJs(`document.getElementById('tab-tree').click()`);
     await sleep(550);
-    await c.evalJs(`document.querySelector('[data-var="T742C"]').click()`);
+    await c.evalJs(`document.querySelector('[data-var="A12308G"]').click()`);
     await sleep(250);
     const varText = await c.evalJs(`document.getElementById('variant-search-results').innerText`);
-    assert(varText.includes('U5b1d1a') && varText.includes('Clade page') && varText.includes('Compare MRCA'), `T742C lookup failed: ${varText}`);
+    assert(varText.includes('U') && varText.includes('Clade page') && varText.includes('Compare MRCA'), `A12308G lookup failed: ${varText}`);
     await c.evalJs(`(() => { const i = document.getElementById('variant-search-input'); i.value = 'T152C!'; i.dispatchEvent(new Event('input', {bubbles:true})); })()`);
     await sleep(200);
     const bangText = await c.evalJs(`document.getElementById('variant-search-results').innerText`);

@@ -140,7 +140,7 @@ ${FAVICON_LINK}
 </head>
 <body>
 <nav class="top">
-  <div><a href="../../">← Ireland mtDNA Atlas</a><a href="../">A–Z Directory</a><a href="https://davrock.github.io/mtdna-world-atlas/">World mtDNA</a><a href="https://davrock.github.io/u5-mtdna-atlas/">U5 &amp; U5b1d1a5</a><a href="https://davrock.github.io/ireland-ydna-atlas/">Ireland Y-DNA</a><a href="https://davrock.github.io/ydna-world-atlas/" target="_blank" rel="noopener">Y-DNA Suite &nearr;</a></div>
+  <div><a href="../../">← Ireland mtDNA Atlas</a><a href="../">A–Z Directory</a><a href="https://davrock.github.io/mtdna-world-atlas/">World mtDNA</a><a href="https://davrock.github.io/u5-mtdna-atlas/">U5 mtDNA</a><a href="https://davrock.github.io/ireland-ydna-atlas/">Ireland Y-DNA</a><a href="https://davrock.github.io/ydna-world-atlas/" target="_blank" rel="noopener">Y-DNA Suite &nearr;</a></div>
   <button type="button" class="btn-theme" id="theme-btn">◐ Dusk</button>
 </nav>
 <main class="wrap">
@@ -203,7 +203,7 @@ ${FAVICON_LINK}
 </head>
 <body>
 <nav class="top">
-  <div><a href="../">← Ireland mtDNA Atlas</a><a href="https://davrock.github.io/mtdna-world-atlas/">World mtDNA</a><a href="https://davrock.github.io/u5-mtdna-atlas/">U5 &amp; U5b1d1a5</a><a href="https://davrock.github.io/ireland-ydna-atlas/">Ireland Y-DNA</a><a href="https://davrock.github.io/ydna-world-atlas/" target="_blank" rel="noopener">Y-DNA Suite &nearr;</a></div>
+  <div><a href="../">← Ireland mtDNA Atlas</a><a href="https://davrock.github.io/mtdna-world-atlas/">World mtDNA</a><a href="https://davrock.github.io/u5-mtdna-atlas/">U5 mtDNA</a><a href="https://davrock.github.io/ireland-ydna-atlas/">Ireland Y-DNA</a><a href="https://davrock.github.io/ydna-world-atlas/" target="_blank" rel="noopener">Y-DNA Suite &nearr;</a></div>
   <button type="button" class="btn-theme" id="theme-btn">◐ Dusk</button>
 </nav>
 <main class="wrap">

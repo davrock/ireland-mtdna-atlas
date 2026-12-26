@@ -60,10 +60,10 @@ let DATA: IrelandMtAtlasData;
 let activeTab = 'composition';
 let compMode: CompMode = 'pct';
 let heatmapMode: 'prevalence' | 'ratio' = 'prevalence';
-let selectedClade = 'U5b1d1a5';
+let selectedClade = 'H1';
 
 const SHOWCASE_CLADES = [
-  'H', 'H1', 'H3', 'H5', 'U5', 'U5a', 'U5b', 'U5b1d1a5',
+  'H', 'H1', 'H3', 'H5', 'U5', 'U5a', 'U5b', 'U5a1',
   'K', 'K1a', 'J', 'J1c', 'T', 'T2b', 'HV0', 'V', 'I', 'W', 'X2',
 ];
 
@@ -675,8 +675,8 @@ async function boot(): Promise<void> {
     clades: DATA.lookup,
     testersOf: (c) => c.ie_count,
     scope: `Index holds ${DATA.lookup.length} connected Mitotree clades in Ireland.`,
-    examples: ['H1', 'H3', 'U5b1d1a5', 'K1a', 'J1c', 'T2b', 'V'],
-    surprise: ['H3', 'U5b1d1a5', 'U5b2a', 'K2a9', 'W1', 'H24a18', 'T2b', 'V', 'J1c'],
+    examples: ['H1', 'H3', 'U5a1', 'K1a', 'J1c', 'T2b', 'V'],
+    surprise: ['H3', 'U5a1', 'U5b2a', 'K2a9', 'W1', 'H24a18', 'T2b', 'V', 'J1c'],
     getBurials: () => [...DATA.ancient.geocoded, ...DATA.ancient.pending_coords].map((s) => ({ code: s.code, name: s.name, haplogroup: s.haplogroup, year_mean: s.year_mean, country: s.country, site: s.site, culture: s.culture, sex: s.sex })),
     getCountries: () => DATA.heatmap.countries.map((country) => ({ country })),
     getVariants: () => searchVariants,
@@ -752,9 +752,9 @@ async function boot(): Promise<void> {
     rootClade: 'L',
     testersLabel: 'Ireland-EKA testers',
     defaultA: 'H1',
-    defaultB: 'U5b1d1a5',
+    defaultB: 'U5',
     presets: [
-      { a: 'H1', b: 'U5b1d1a5', label: 'H1 vs. U5b1d1a5' },
+      { a: 'H1', b: 'U5', label: 'H1 vs. U5' },
       { a: 'H1', b: 'H3', label: 'H1 vs. H3' },
       { a: 'K1a', b: 'J1c', label: 'K1a vs. J1c' },
       { a: 'T2b', b: 'V', label: 'T2b vs. V' },
@@ -816,7 +816,7 @@ async function boot(): Promise<void> {
     }
 
     if (mappedTab === 'compare' && (st.a || st.b)) {
-      compareCtrl?.setPair(st.a || 'H1', st.b || 'U5b1d1a5', false);
+      compareCtrl?.setPair(st.a || 'H1', st.b || 'U5', false);
     }
     if (mappedTab === 'ancient' && st.sample) {
       activeSample = st.sample;

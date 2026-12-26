@@ -68,9 +68,9 @@ const IRISH_MT_ACTS: IrishMtAct[] = [
     start: -800,
     end: 400,
     accent: '#16a34a',
-    headline: 'Regional starbursts across H1, H3, T2b, K1a, and U5b1d1a5',
+    headline: 'Regional starbursts across H1, H3, T2b, K1a, and U5',
     narrative:
-      'During the Iron Age and Roman Warm Period, Atlantic trade corridors connected Ireland, Britain, Iberia, and Gaul — coinciding with subclades like <strong>U5b1d1a5</strong> (~328 CE) and expanding Irish <strong>H1/H3</strong> clusters.',
+      'During the Iron Age and Roman Warm Period, Atlantic trade corridors connected Ireland, Britain, Iberia, and Gaul — coinciding with regional expansions across <strong>H1/H3</strong>, <strong>T2b</strong>, <strong>K1a</strong>, and <strong>U5</strong> maternal subclades.',
   },
   {
     id: 'act5',

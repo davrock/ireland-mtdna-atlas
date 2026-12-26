@@ -209,7 +209,7 @@ export function initMrcaCalculator(cfg: MrcaCompareConfig): MrcaCompareControlle
     if (!eA || !eB) {
       lastSummaryText = '';
       lastPayload = {};
-      outEl.innerHTML = `<div class="card"><p class="small-note">Enter two valid mtDNA haplogroups in this atlas (e.g. <code>H</code> and <code>U5</code>, or <code>U5b1d1a5</code> and <code>K</code>).</p></div>`;
+      outEl.innerHTML = `<div class="card"><p class="small-note">Enter two valid mtDNA haplogroups in this atlas (e.g. <code>H</code> and <code>U5</code>, or <code>K1a</code> and <code>J1c</code>).</p></div>`;
       return;
     }
     const pA = fullPaths.get(eA.clade) ?? [eA.clade];

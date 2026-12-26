@@ -12,8 +12,6 @@ export const MTDNA_ALIASES: Record<string, string> = {
   otzi: 'K1f',
   'ötzi': 'K1f',
   iceman: 'K1f',
-  'louth': 'U5b1d1a5',
-  u5b1d1a5: 'U5b1d1a5',
   'killuragh': 'U5b2a',
   'poulnabrone': 'U5b1c',
   'ashleypark': 'K2a9',

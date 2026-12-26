@@ -20,7 +20,7 @@ export interface FamilyTreeOptions {
 }
 
 const QUICK_ZOOM = [
-  'L', 'R', 'H', 'H1', 'H3', 'H5', 'U5', 'U5a', 'U5b', 'U5b1d1a5',
+  'L', 'R', 'H', 'H1', 'H3', 'H5', 'U5', 'U5a', 'U5a1', 'U5b', 'U5b1',
   'K', 'K1a', 'J', 'J1c', 'T', 'T2b', 'V', 'I', 'W', 'X',
 ];
 
@@ -381,7 +381,7 @@ export function initFamilyTreeModule(
       .on('mouseleave', opts.hideTip)
       .on('click', (_ev, d) => zoomToClade(d.clade));
 
-    const labelSet = new Set(['H', 'U5', 'K', 'J', 'T', 'V', 'H1', 'H3', 'U5b1d1a5']);
+    const labelSet = new Set(['H', 'U5', 'K', 'J', 'T', 'V', 'H1', 'H3', 'U5a1', 'U5b1']);
     svg
       .selectAll('text.slbl')
       .data(pts.filter((d) => labelSet.has(d.clade)))
@@ -419,7 +419,7 @@ export function initFamilyTreeModule(
       }
       hits.sort((a, b) => (a.exact === b.exact ? 0 : a.exact ? -1 : 1) || b.ie_count - a.ie_count);
       if (!hits.length) {
-        out!.innerHTML = `<p class="small-note" style="margin:0;">No defining mutation matching <code>${escapeHtml(qRaw)}</code> found in the loaded Irish clade set. Try <code>T742C</code>, <code>C16270T</code>, <code>G16129A</code>, or <code>T16311C</code>.</p>`;
+        out!.innerHTML = `<p class="small-note" style="margin:0;">No defining mutation matching <code>${escapeHtml(qRaw)}</code> found in the loaded Irish clade set. Try <code>C16270T</code>, <code>A12308G</code>, <code>G16129A</code>, or <code>T16311C</code>.</p>`;
         return;
       }
       out!.innerHTML = hits
